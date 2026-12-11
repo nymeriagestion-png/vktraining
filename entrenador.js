@@ -1,51 +1,42 @@
 (function () {
   const DB = window.GymDB;
   let db = DB.loadDB();
-
   const nowDate = new Date();
+
   const state = {
-    role: 'trainer',           // 'trainer' | 'member'
     tab: 'dashboard',
-    activeMemberId: db.members[0] ? db.members[0].id : '',
     selectedMemberId: db.members[0] ? db.members[0].id : '',
     profileCalYear: nowDate.getFullYear(),
     profileCalMonth: nowDate.getMonth(),
+    globalCalYear: nowDate.getFullYear(),
+    globalCalMonth: nowDate.getMonth(),
+    globalCalClassFilter: 'all',
+    globalCalMemberFilter: 'all',
     memberSearch: '',
     memberFilter: 'all',
     aptFilter: 'upcoming',
     classDate: DB.toISODate(nowDate),
     dbTableView: 'members',
     progMemberFilter: db.members[0] ? db.members[0].id : '',
-    notifyContext: null        // { member, subject, message, category }
+    notifyContext: null
   };
 
   const TRAINER_TABS = [
-    { id: 'dashboard', icon: '📊', label: 'Inicio' },
-    { id: 'members', icon: '👥', label: 'Socios' },
-    { id: 'appointments', icon: '📅', label: 'Citas' },
-    { id: 'diets', icon: '🥗', label: 'Dietas' },
-    { id: 'classes', icon: '📆', label: 'Clases' },
-    { id: 'training', icon: '💪', label: 'Rutinas y Progreso' },
-    { id: 'database', icon: '🗄️', label: 'Base de Datos' }
-  ];
-
-  const MEMBER_TABS = [
-    { id: 'm_home', icon: '🏠', label: 'Mi Resumen' },
-    { id: 'm_classes', icon: '📆', label: 'Mis Clases' },
-    { id: 'm_diet', icon: '🥗', label: 'Mi Dieta' },
-    { id: 'm_appointments', icon: '📅', label: 'Mis Citas' },
-    { id: 'm_progress', icon: '📈', label: 'Progreso y Rutina' }
+    { id: 'dashboard', icon: '📊', label: 'Inicio', mobileLabel: 'Inicio' },
+    { id: 'calendar', icon: '🗓️', label: 'Calendario Global', mobileLabel: 'Agenda' },
+    { id: 'members', icon: '👥', label: 'Socios', mobileLabel: 'Socios' },
+    { id: 'appointments', icon: '📅', label: 'Citas', mobileLabel: 'Citas' },
+    { id: 'diets', icon: '🥗', label: 'Dietas', mobileLabel: 'Dietas' },
+    { id: 'classes', icon: '📆', label: 'Clases', mobileLabel: 'Clases' },
+    { id: 'training', icon: '💪', label: 'Rutinas y Progreso', mobileLabel: 'Rutinas' },
+    { id: 'database', icon: '🗄️', label: 'Base de Datos', mobileLabel: 'Datos' }
   ];
 
   const DIET_TEMPLATES = {
     deficit: {
       name: 'Plan Definición 2.000 kcal',
       goal: 'Pérdida de grasa manteniendo masa muscular',
-      calories: 2000,
-      proteinG: 165,
-      carbsG: 185,
-      fatG: 65,
-      waterL: 3.0,
+      calories: 2000, proteinG: 165, carbsG: 185, fatG: 65, waterL: 3.0,
       notes: 'Priorizar proteína magra y verdura en comida/cena. 8.000-10.000 pasos diarios.',
       meals: [
         { name: 'Desayuno', items: '50g avena + 250ml leche desnatada/soja + 30g proteína + 80g arándanos' },
@@ -58,11 +49,7 @@
     mant: {
       name: 'Plan Mantenimiento Equilibrado 2.300 kcal',
       goal: 'Rendimiento y composición corporal estable',
-      calories: 2300,
-      proteinG: 150,
-      carbsG: 265,
-      fatG: 70,
-      waterL: 2.6,
+      calories: 2300, proteinG: 150, carbsG: 265, fatG: 70, waterL: 2.6,
       notes: 'Mantener horarios regulares. Aceptable 1 comida libre controlada el fin de semana.',
       meals: [
         { name: 'Desayuno', items: '2 huevos revueltos + 2 tostadas integrales con tomate y 1 cda AOVE + café' },
@@ -75,11 +62,7 @@
     volumen: {
       name: 'Plan Volumen Limpio 2.850 kcal',
       goal: 'Ganancia de masa muscular y fuerza',
-      calories: 2850,
-      proteinG: 175,
-      carbsG: 365,
-      fatG: 75,
-      waterL: 3.2,
+      calories: 2850, proteinG: 175, carbsG: 365, fatG: 75, waterL: 3.2,
       notes: 'Superávit controlado +250-350 kcal. Suplementación opcional: 5g creatina diaria.',
       meals: [
         { name: 'Desayuno', items: '80g avena + 300ml leche + 1 plátano + 30g proteína + 20g crema cacahuete' },
@@ -91,10 +74,7 @@
     }
   };
 
-  // ==================== HELPERS ====================
-  function $(id) {
-    return document.getElementById(id);
-  }
+  function $(id) { return document.getElementById(id); }
 
   function esc(str) {
     return String(str == null ? '' : str)
@@ -106,22 +86,11 @@
   }
 
   function initials(name) {
-    return String(name || 'S')
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((w) => w[0] || '')
-      .join('')
-      .toUpperCase() || 'S';
+    return String(name || 'S').trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase() || 'S';
   }
 
-  function getMember(id) {
-    return db.members.find((m) => m.id === id) || null;
-  }
-
-  function getClass(id) {
-    return db.classes.find((c) => c.id === id) || null;
-  }
+  function getMember(id) { return db.members.find((m) => m.id === id) || null; }
+  function getClass(id) { return db.classes.find((c) => c.id === id) || null; }
 
   function showToast(msg) {
     const el = $('toast');
@@ -131,17 +100,9 @@
     showToast._t = setTimeout(() => el.classList.remove('show'), 3200);
   }
 
-  function persist() {
-    DB.saveDB(db);
-  }
-
-  function openModal(id) {
-    $(id).classList.add('open');
-  }
-
-  function closeModal(id) {
-    $(id).classList.remove('open');
-  }
+  function persist() { DB.saveDB(db); }
+  function openModal(id) { $(id).classList.add('open'); }
+  function closeModal(id) { $(id).classList.remove('open'); }
 
   function statusBadge(status) {
     const map = {
@@ -157,18 +118,10 @@
     return `<span class="badge ${cls}">${esc(label)}</span>`;
   }
 
-  function planBadge(planType) {
-    const p = planType === 'premium' ? 'premium' : 'estandar';
-    return p === 'premium'
-      ? '<span class="badge tier-premium">⭐ Premium</span>'
-      : '<span class="badge tier-estandar">Estándar</span>';
-  }
-
   function tierBadge(tier) {
-    const t = tier === 'premium' ? 'premium' : 'estandar';
-    return t === 'premium'
-      ? '<span class="badge tier-premium">Solo Premium</span>'
-      : '<span class="badge tier-estandar">Tarifa Estándar</span>';
+    return tier === 'premium'
+      ? '<span class="badge tier-premium">⭐ Clase Premium</span>'
+      : '<span class="badge tier-estandar">Clase Estándar</span>';
   }
 
   function formatDaysList(days) {
@@ -191,20 +144,6 @@
       .join('');
   }
 
-  // ==================== NAVIGATION & ROLE ====================
-  function setRole(role) {
-    state.role = role;
-    if (role === 'member') {
-      if (!getMember(state.activeMemberId) && db.members.length) {
-        state.activeMemberId = db.members[0].id;
-      }
-      state.tab = 'm_home';
-    } else {
-      state.tab = 'dashboard';
-    }
-    renderAll();
-  }
-
   function switchTab(tabId) {
     state.tab = tabId;
     renderAll();
@@ -213,48 +152,33 @@
 
   function renderChrome() {
     $('brand-gym-name').textContent = db.meta.gymName || 'VK Training';
-    $('brand-role-sub').textContent = state.role === 'trainer' ? 'Entrenamiento y Nutrición' : 'Portal del Socio';
-    $('nav-section-title').textContent = state.role === 'trainer' ? 'Gestión del Centro' : 'Mi Área Personal';
-
-    $('btn-role-trainer').className = 'role-btn' + (state.role === 'trainer' ? ' active' : '');
-    $('btn-role-member').className = 'role-btn' + (state.role === 'member' ? ' member-active' : '');
-
-    const impSel = $('member-impersonate-select');
-    if (state.role === 'member') {
-      impSel.style.display = 'inline-block';
-      fillMemberSelect('member-impersonate-select', state.activeMemberId);
-    } else {
-      impSel.style.display = 'none';
-    }
-
-    const tabs = state.role === 'trainer' ? TRAINER_TABS : MEMBER_TABS;
     const today = DB.toISODate(new Date());
     const todayAptsCount = db.appointments.filter((a) => a.date === today && a.status !== 'cancelled').length;
 
-    $('side-nav').innerHTML = tabs
-      .map((t) => {
-        let badge = '';
-        if (t.id === 'members') badge = `<span class="nav-badge">${db.members.length}</span>`;
-        if (t.id === 'appointments' && todayAptsCount) badge = `<span class="nav-badge">${todayAptsCount} hoy</span>`;
-        if (t.id === 'classes') badge = `<span class="nav-badge">${db.classes.length}</span>`;
-        return `<button class="nav-item ${state.tab === t.id ? 'active' : ''}" data-tab="${t.id}">
-          <span>${t.icon}</span><span>${esc(t.label)}</span>${badge}
-        </button>`;
-      })
-      .join('');
+    $('side-nav').innerHTML = TRAINER_TABS.map((t) => {
+      let badge = '';
+      if (t.id === 'members') badge = `<span class="nav-badge">${db.members.length}</span>`;
+      if (t.id === 'appointments' && todayAptsCount) badge = `<span class="nav-badge">${todayAptsCount} hoy</span>`;
+      if (t.id === 'classes') badge = `<span class="nav-badge">${db.classes.length}</span>`;
+      const isActive = state.tab === t.id || (state.tab === 'member_profile' && t.id === 'members');
+      return `<button class="nav-item ${isActive ? 'active' : ''}" data-tab="${t.id}">
+        <span>${t.icon}</span><span>${esc(t.label)}</span>${badge}
+      </button>`;
+    }).join('');
 
-    const mobileSlice = tabs.slice(0, 5);
-    $('mobile-nav').innerHTML = mobileSlice
-      .map((t) => `<button class="mobile-nav-btn ${state.tab === t.id ? 'active' : ''}" data-tab="${t.id}">
-        <span style="font-size:17px">${t.icon}</span><span>${esc(t.label.split(' ')[0])}</span>
-      </button>`)
-      .join('');
+    const mobileTabs = TRAINER_TABS.slice(0, 5);
+    $('mobile-nav').innerHTML = mobileTabs.map((t) => {
+      const isActive = state.tab === t.id || (state.tab === 'member_profile' && t.id === 'members');
+      return `<button class="mobile-nav-btn ${isActive ? 'active' : ''}" data-tab="${t.id}">
+        <span style="font-size:17px">${t.icon}</span><span>${esc(t.mobileLabel)}</span>
+      </button>`;
+    }).join('');
 
-    const curTab = tabs.find((t) => t.id === state.tab);
     if (state.tab === 'member_profile') {
       const pm = getMember(state.selectedMemberId);
-      $('page-title').textContent = `👤 Ficha de Socio · ${pm ? pm.name : ''}`;
+      $('page-title').textContent = `👤 Ficha Individual · ${pm ? pm.name : ''}`;
     } else {
+      const curTab = TRAINER_TABS.find((t) => t.id === state.tab);
       $('page-title').textContent = curTab ? `${curTab.icon} ${curTab.label}` : 'VK Training';
     }
   }
@@ -262,39 +186,26 @@
   function renderAll() {
     renderChrome();
     const container = $('main-content');
-    if (state.role === 'trainer') {
-      switch (state.tab) {
-        case 'dashboard': container.innerHTML = renderDashboard(); break;
-        case 'members': container.innerHTML = renderMembersView(); break;
-        case 'member_profile': container.innerHTML = renderMemberProfileView(); break;
-        case 'appointments': container.innerHTML = renderAppointmentsView(); break;
-        case 'diets': container.innerHTML = renderDietsView(); break;
-        case 'classes': container.innerHTML = renderClassesView(); break;
-        case 'training': container.innerHTML = renderTrainingView(); break;
-        case 'database': container.innerHTML = renderDatabaseView(); break;
-        default: container.innerHTML = renderDashboard();
-      }
-    } else {
-      switch (state.tab) {
-        case 'm_home': container.innerHTML = renderMemberHome(); break;
-        case 'm_classes': container.innerHTML = renderMemberClasses(); break;
-        case 'm_diet': container.innerHTML = renderMemberDiet(); break;
-        case 'm_appointments': container.innerHTML = renderMemberAppointments(); break;
-        case 'm_progress': container.innerHTML = renderMemberProgress(); break;
-        default: container.innerHTML = renderMemberHome();
-      }
+    switch (state.tab) {
+      case 'dashboard': container.innerHTML = renderDashboard(); break;
+      case 'calendar': container.innerHTML = renderGlobalCalendarView(); break;
+      case 'members': container.innerHTML = renderMembersView(); break;
+      case 'member_profile': container.innerHTML = renderMemberProfileView(); break;
+      case 'appointments': container.innerHTML = renderAppointmentsView(); break;
+      case 'diets': container.innerHTML = renderDietsView(); break;
+      case 'classes': container.innerHTML = renderClassesView(); break;
+      case 'training': container.innerHTML = renderTrainingView(); break;
+      case 'database': container.innerHTML = renderDatabaseView(); break;
+      default: container.innerHTML = renderDashboard();
     }
   }
 
-  // ==================== TRAINER: DASHBOARD ====================
+  // ==================== DASHBOARD ====================
   function renderDashboard() {
     const today = DB.toISODate(new Date());
     const activeMembers = db.members.filter((m) => m.status === 'active').length;
-    const todayApts = db.appointments
-      .filter((a) => a.date === today && a.status !== 'cancelled')
-      .sort((a, b) => a.time.localeCompare(b.time));
+    const todayApts = db.appointments.filter((a) => a.date === today && a.status !== 'cancelled').sort((a, b) => a.time.localeCompare(b.time));
     const pendingRequests = db.appointments.filter((a) => a.status === 'pending').length;
-
     const wd = DB.getWeekday(today);
     const todayClasses = db.classes.filter((c) => c.active && (c.daysOfWeek || []).includes(wd));
 
@@ -309,9 +220,9 @@
             </div>
           </div>
           <div class="btn-row">
-            <button class="btn btn-primary btn-sm" onclick="GymApp.openAppointmentModal()">+ Nueva Cita</button>
-            <button class="btn btn-accent btn-sm" onclick="GymApp.openDietModal()">+ Nueva Dieta</button>
-            <button class="btn btn-outline btn-sm" style="color:#fff; border-color:rgba(255,255,255,0.25)" onclick="GymApp.openEnrollModal()">🗓️ Inscribir Socio (X meses)</button>
+            <button class="btn btn-primary btn-sm" onclick="TrainerApp.openAppointmentModal()">+ Nueva Cita</button>
+            <button class="btn btn-accent btn-sm" onclick="TrainerApp.openDietModal()">+ Nueva Dieta</button>
+            <button class="btn btn-outline btn-sm" style="color:#fff; border-color:rgba(255,255,255,0.25)" onclick="TrainerApp.openEnrollModal()">🗓️ Inscribir Socio (X meses)</button>
           </div>
         </div>
       </div>
@@ -320,7 +231,7 @@
         <div class="stat-card">
           <div class="stat-label">Socios Activos</div>
           <div class="stat-value">${activeMembers}</div>
-          <div class="stat-sub">${db.members.length} registrados en total</div>
+          <div class="stat-sub">${db.members.length} registrados</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Citas Hoy / Pendientes</div>
@@ -343,7 +254,7 @@
         <div class="card">
           <div class="card-header">
             <div class="card-title">📅 Citas de Hoy (${todayApts.length})</div>
-            <button class="btn btn-soft btn-sm" onclick="GymApp.switchTab('appointments')">Ver todas</button>
+            <button class="btn btn-soft btn-sm" onclick="TrainerApp.switchTab('appointments')">Ver todas</button>
           </div>
           <div class="item-list">
             ${todayApts.length ? todayApts.map((a) => renderAppointmentRow(a, true)).join('') : '<div class="row-sub">No hay citas programadas para hoy.</div>'}
@@ -353,7 +264,7 @@
         <div class="card">
           <div class="card-header">
             <div class="card-title">📆 Clases de Hoy (${todayClasses.length})</div>
-            <button class="btn btn-soft btn-sm" onclick="GymApp.switchTab('classes')">Gestionar clases</button>
+            <button class="btn btn-soft btn-sm" onclick="TrainerApp.switchTab('calendar')">Calendario Global</button>
           </div>
           <div class="item-list">
             ${todayClasses.length ? todayClasses.map((c) => renderSessionSummaryRow(c, today)).join('') : '<div class="row-sub">Hoy no hay clases dirigidas configuradas.</div>'}
@@ -363,25 +274,127 @@
 
       <div class="card">
         <div class="card-header">
-          <div class="card-title">📣 Últimos Avisos Enviados (WhatsApp / Correo)</div>
+          <div class="card-title">🔔 Actividad Reciente y Avisos</div>
         </div>
         <div class="item-list">
-          ${db.notifications.slice(0, 5).map((n) => {
+          ${db.notifications.slice(0, 6).map((n) => {
             const m = getMember(n.memberId);
+            const icon = n.channel === 'whatsapp' ? '💬 WhatsApp' : (n.channel === 'email' ? '✉️ Correo' : '🙋 Portal Socio');
             return `<div class="list-row">
               <div>
-                <div class="row-title">${n.channel === 'whatsapp' ? '💬 WhatsApp' : '✉️ Correo'} · ${esc(m ? m.name : 'Socio')}</div>
+                <div class="row-title">${icon} · ${esc(m ? m.name : 'Socio')}</div>
                 <div class="row-sub">${esc(n.category)} — ${esc(n.summary)}</div>
               </div>
               <span class="badge badge-gray">${new Date(n.sentAt).toLocaleString('es-ES')}</span>
             </div>`;
-          }).join('') || '<div class="row-sub">Aún no se han registrado avisos.</div>'}
+          }).join('') || '<div class="row-sub">Sin actividad registrada todavía.</div>'}
         </div>
       </div>
     `;
   }
 
-  // ==================== TRAINER: MEMBERS ====================
+  // ==================== GLOBAL CALENDAR (ALL MEMBERS) ====================
+  function renderGlobalCalendarView() {
+    const MONTH_NAMES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+    const year = state.globalCalYear;
+    const month = state.globalCalMonth;
+    const todayStr = DB.toISODate(new Date());
+    const firstDay = new Date(year, month, 1);
+    const startOffset = (firstDay.getDay() + 6) % 7;
+    const gridStart = new Date(year, month, 1 - startOffset);
+
+    const bookingsByKey = {};
+    db.classBookings.filter((b) => b.status !== 'cancelled').forEach((b) => {
+      if (state.globalCalMemberFilter !== 'all' && b.memberId !== state.globalCalMemberFilter) return;
+      const key = `${b.classId}|${b.date}`;
+      if (!bookingsByKey[key]) bookingsByKey[key] = [];
+      bookingsByKey[key].push(b);
+    });
+
+    const aptsByDate = {};
+    db.appointments.filter((a) => a.status !== 'cancelled').forEach((a) => {
+      if (state.globalCalMemberFilter !== 'all' && a.memberId !== state.globalCalMemberFilter) return;
+      if (!aptsByDate[a.date]) aptsByDate[a.date] = [];
+      aptsByDate[a.date].push(a);
+    });
+
+    const cells = [];
+    for (let i = 0; i < 42; i++) {
+      const dt = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i);
+      const iso = DB.toISODate(dt);
+      const wd = dt.getDay();
+      const inMonth = dt.getMonth() === month;
+
+      const dayClasses = db.classes.filter((c) => {
+        if (!c.active || !(c.daysOfWeek || []).includes(wd)) return false;
+        if (state.globalCalClassFilter !== 'all' && c.id !== state.globalCalClassFilter) return false;
+        return true;
+      });
+
+      const classPills = dayClasses.map((c) => {
+        const list = bookingsByKey[`${c.id}|${iso}`] || [];
+        const conf = list.filter((b) => b.status === 'confirmed').length;
+        // Si filtramos por un socio concreto, mostramos solo días en que ese socio esté en esa clase
+        if (state.globalCalMemberFilter !== 'all' && list.length === 0) return '';
+        const namesTooltip = list.map((b) => {
+          const mm = getMember(b.memberId);
+          return mm ? mm.name.split(' ')[0] : 'Socio';
+        }).join(', ');
+        return `<div class="cal-pill" style="background:${esc(c.color || '#06b6d4')};"
+          title="${esc(`${c.name} ${c.time} (${conf}/${c.capacity})${namesTooltip ? ' · ' + namesTooltip : ''}`)}"
+          onclick="TrainerApp.openSessionModal('${esc(c.id)}','${iso}')">${esc(c.time)} ${esc(c.name)} (${conf}/${c.capacity})</div>`;
+      }).join('');
+
+      const aptPills = (aptsByDate[iso] || []).map((a) => {
+        const mm = getMember(a.memberId);
+        return `<div class="cal-pill" style="background:#0f172a;"
+          title="${esc(`Cita: ${a.title} con ${mm ? mm.name : 'Socio'} a las ${a.time}`)}"
+          onclick="TrainerApp.openAppointmentModal('${esc(a.id)}')">📅 ${esc(a.time)} ${esc(mm ? mm.name.split(' ')[0] : 'Cita')}</div>`;
+      }).join('');
+
+      cells.push(`<div class="cal-cell ${inMonth ? '' : 'other-month'} ${iso === todayStr ? 'is-today' : ''}">
+        <div class="cal-day-num">${dt.getDate()}</div>
+        ${classPills}${aptPills}
+      </div>`);
+    }
+
+    return `
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">🗓️ Calendario Global de Todos los Socios · ${MONTH_NAMES[month]} ${year}</div>
+            <div class="row-sub">Haz clic en cualquier clase para ver todos los socios apuntados, confirmar esperas o añadir/quitar plazas.</div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-outline btn-sm" onclick="TrainerApp.shiftGlobalMonth(-1)">◀ Anterior</button>
+            <button class="btn btn-outline btn-sm" onclick="TrainerApp.shiftGlobalMonth(0)">Hoy</button>
+            <button class="btn btn-outline btn-sm" onclick="TrainerApp.shiftGlobalMonth(1)">Siguiente ▶</button>
+          </div>
+        </div>
+        <div class="grid-2" style="margin-bottom:14px;">
+          <label class="field">Filtrar por clase
+            <select onchange="TrainerApp.setGlobalClassFilter(this.value)">
+              <option value="all" ${state.globalCalClassFilter === 'all' ? 'selected' : ''}>Todas las clases</option>
+              ${db.classes.map((c) => `<option value="${esc(c.id)}" ${state.globalCalClassFilter === c.id ? 'selected' : ''}>${esc(c.name)} (${c.tier === 'premium' ? 'Premium' : 'Estándar'})</option>`).join('')}
+            </select>
+          </label>
+          <label class="field">Filtrar por socio
+            <select onchange="TrainerApp.setGlobalMemberFilter(this.value)">
+              <option value="all" ${state.globalCalMemberFilter === 'all' ? 'selected' : ''}>Todos los socios</option>
+              ${db.members.map((m) => `<option value="${esc(m.id)}" ${state.globalCalMemberFilter === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}
+            </select>
+          </label>
+        </div>
+        <div class="cal-weekdays">
+          <div class="cal-wd">Lun</div><div class="cal-wd">Mar</div><div class="cal-wd">Mié</div>
+          <div class="cal-wd">Jue</div><div class="cal-wd">Vie</div><div class="cal-wd">Sáb</div><div class="cal-wd">Dom</div>
+        </div>
+        <div class="cal-grid">${cells.join('')}</div>
+      </div>
+    `;
+  }
+
+  // ==================== MEMBERS DIRECTORY & INDIVIDUAL PROFILE ====================
   function renderMembersView() {
     const q = state.memberSearch.trim().toLowerCase();
     const list = db.members.filter((m) => {
@@ -396,14 +409,14 @@
         <div class="card-header">
           <div class="card-title">👥 Directorio de Socios (${list.length})</div>
           <div class="btn-row">
-            <button class="btn btn-accent btn-sm" onclick="GymApp.openEnrollModal()">🗓️ Inscribir en Clases</button>
-            <button class="btn btn-primary btn-sm" onclick="GymApp.openMemberModal()">+ Nuevo Socio</button>
+            <button class="btn btn-accent btn-sm" onclick="TrainerApp.openEnrollModal()">🗓️ Inscribir en Clases</button>
+            <button class="btn btn-primary btn-sm" onclick="TrainerApp.openMemberModal()">+ Nuevo Socio</button>
           </div>
         </div>
         <div class="grid-2">
           <input type="search" placeholder="🔍 Buscar socio por nombre, teléfono, email u objetivo..."
-                 value="${esc(state.memberSearch)}" oninput="GymApp.setMemberSearch(this.value)" />
-          <select onchange="GymApp.setMemberFilter(this.value)">
+                 value="${esc(state.memberSearch)}" oninput="TrainerApp.setMemberSearch(this.value)" />
+          <select onchange="TrainerApp.setMemberFilter(this.value)">
             <option value="all" ${state.memberFilter === 'all' ? 'selected' : ''}>Todos los estados</option>
             <option value="active" ${state.memberFilter === 'active' ? 'selected' : ''}>Solo activos</option>
             <option value="paused" ${state.memberFilter === 'paused' ? 'selected' : ''}>Pausados</option>
@@ -415,27 +428,27 @@
         ${list.map((m) => {
           const dietCount = db.diets.filter((d) => d.memberId === m.id && d.active).length;
           const futureBookings = db.classBookings.filter((b) => b.memberId === m.id && b.date >= today && b.status !== 'cancelled').length;
-          const nextApt = db.appointments
-            .filter((a) => a.memberId === m.id && a.date >= today && a.status !== 'cancelled')
-            .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0];
+          const bEst = Number(m.bonusEstandar || 0);
+          const bPrem = Number(m.bonusPremium || 0);
 
           return `<div class="list-row">
-            <div class="row-main clickable-main" onclick="GymApp.openMemberProfile('${m.id}')" title="Pulsa para ver su calendario de clases, dietas y bonos">
+            <div class="row-main clickable-main" onclick="TrainerApp.openMemberProfile('${m.id}')" title="Pincha para ver su calendario individual, dietas y bonos">
               <div class="avatar">${esc(initials(m.name))}</div>
               <div>
-                <div class="row-title">${esc(m.name)} ${statusBadge(m.status)} ${planBadge(m.planType)}</div>
+                <div class="row-title">${esc(m.name)} ${statusBadge(m.status)}</div>
                 <div class="row-sub">📞 ${esc(m.phone || '—')} · ✉️ ${esc(m.email || '—')}</div>
-                <div class="row-sub">🎯 ${esc(m.goal || 'Sin objetivo')} · 🎟️ <strong>${Number(m.bonusCredits || 0)} bonos</strong> · 🥗 ${dietCount} dieta(s) · 📆 ${futureBookings} clases futuras${nextApt ? ' · 📅 Próx. cita: ' + DB.formatDateES(nextApt.date) : ''}</div>
+                <div class="row-sub">
+                  🎟️ Estándar: <strong>${bEst}</strong> · ⭐ Premium: <strong>${bPrem}</strong> · 🥗 ${dietCount} dieta(s) · 📆 ${futureBookings} clases futuras
+                </div>
               </div>
             </div>
             <div class="btn-row">
-              <button class="btn btn-primary btn-sm" onclick="GymApp.openMemberProfile('${m.id}')">👁️ Ficha / Calendario</button>
-              <button class="btn btn-soft btn-sm" onclick="GymApp.openEnrollModal('${m.id}')">📆 +Clases</button>
-              <button class="btn btn-outline btn-sm" onclick="GymApp.openAppointmentModal(null, '${m.id}')">📅 +Cita</button>
-              <button class="btn btn-outline btn-sm" onclick="GymApp.openDietModal(null, '${m.id}')">🥗 +Dieta</button>
-              <button class="btn btn-whatsapp btn-sm" onclick="GymApp.openCustomNotify('${m.id}')">💬 Avisar</button>
-              <button class="btn btn-outline btn-sm" onclick="GymApp.openMemberModal('${m.id}')">✏️</button>
-              <button class="btn btn-danger btn-sm" onclick="GymApp.deleteMember('${m.id}')">🗑</button>
+              <button class="btn btn-primary btn-sm" onclick="TrainerApp.openMemberProfile('${m.id}')">👁️ Ver Ficha / Calendario</button>
+              <button class="btn btn-soft btn-sm" onclick="TrainerApp.openEnrollModal('${m.id}')">📆 +Clases</button>
+              <button class="btn btn-outline btn-sm" onclick="TrainerApp.openDietModal(null, '${m.id}')">🥗 +Dieta</button>
+              <button class="btn btn-whatsapp btn-sm" onclick="TrainerApp.openCustomNotify('${m.id}')">💬 Avisar</button>
+              <button class="btn btn-outline btn-sm" onclick="TrainerApp.openMemberModal('${m.id}')">✏️</button>
+              <button class="btn btn-danger btn-sm" onclick="TrainerApp.deleteMember('${m.id}')">🗑</button>
             </div>
           </div>`;
         }).join('') || '<div class="card row-sub">No se encontraron socios con ese filtro.</div>'}
@@ -443,13 +456,14 @@
     `;
   }
 
-  function renderMemberCalendarGrid(memberId, year, month) {
+  function renderIndividualMemberCalendar(memberId, year, month) {
     const MONTH_NAMES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
     const todayStr = DB.toISODate(new Date());
     const firstDay = new Date(year, month, 1);
-    const startOffset = (firstDay.getDay() + 6) % 7; // Lunes = 0
+    const startOffset = (firstDay.getDay() + 6) % 7;
     const gridStart = new Date(year, month, 1 - startOffset);
 
+    // ESTRICTAMENTE SOLO reservas y citas de ESTE socio (nunca de otros)
     const bookingsByDate = {};
     db.classBookings
       .filter((b) => b.memberId === memberId && b.status !== 'cancelled')
@@ -471,17 +485,19 @@
       const dt = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i);
       const iso = DB.toISODate(dt);
       const inMonth = dt.getMonth() === month;
-      const dayBookings = bookingsByDate[iso] || [];
-      const dayApts = aptsByDate[iso] || [];
 
       const pills = [
-        ...dayBookings.map((b) => {
+        ...(bookingsByDate[iso] || []).map((b) => {
           const c = getClass(b.classId);
           const color = c ? (c.color || '#06b6d4') : '#06b6d4';
-          const prefix = b.status === 'waitlist' ? '⏳ ' : (b.usedBono ? '🎟️ ' : '');
-          return `<div class="cal-pill" style="background:${esc(color)};" title="${esc((c ? c.name : 'Clase') + ' ' + (c ? c.time : '') + ' (' + b.status + ') - Clic para gestionar sesión')}" onclick="GymApp.openSessionModal('${esc(b.classId)}','${iso}')">${prefix}${esc((c ? c.time : '') + ' ' + (c ? c.name : 'Clase'))}</div>`;
+          const badge = b.status === 'waitlist' ? '⏳ ' : (c && c.tier === 'premium' ? '⭐ ' : '');
+          return `<div class="cal-pill" style="background:${esc(color)};"
+            title="Clic para gestionar solo la reserva de este socio"
+            onclick="TrainerApp.openMemberBookingModal('${esc(b.id)}')">${badge}${esc((c ? c.time : '') + ' ' + (c ? c.name : 'Clase'))}</div>`;
         }),
-        ...dayApts.map((a) => `<div class="cal-pill" style="background:#0f172a;" title="${esc('Cita: ' + a.title + ' ' + a.time)}">📅 ${esc(a.time)} Cita</div>`)
+        ...(aptsByDate[iso] || []).map((a) => `
+          <div class="cal-pill" style="background:#0f172a;"
+            onclick="TrainerApp.openAppointmentModal('${esc(a.id)}')">📅 ${esc(a.time)} ${esc(a.type)}</div>`)
       ].join('');
 
       cells.push(`<div class="cal-cell ${inMonth ? '' : 'other-month'} ${iso === todayStr ? 'is-today' : ''}">
@@ -493,11 +509,14 @@
     return `
       <div class="card">
         <div class="card-header">
-          <div class="card-title">📆 Calendario de Clases y Citas · ${MONTH_NAMES[month]} ${year}</div>
+          <div>
+            <div class="card-title">📆 Calendario Individual del Socio · ${MONTH_NAMES[month]} ${year}</div>
+            <div class="row-sub">Aquí ves exclusivamente las clases y citas de este socio. Pincha una clase para cancelarla o liberar su bono.</div>
+          </div>
           <div class="btn-row">
-            <button class="btn btn-outline btn-sm" onclick="GymApp.shiftProfileMonth(-1)">◀ Anterior</button>
-            <button class="btn btn-outline btn-sm" onclick="GymApp.shiftProfileMonth(0)">Hoy</button>
-            <button class="btn btn-outline btn-sm" onclick="GymApp.shiftProfileMonth(1)">Siguiente ▶</button>
+            <button class="btn btn-outline btn-sm" onclick="TrainerApp.shiftProfileMonth(-1)">◀ Anterior</button>
+            <button class="btn btn-outline btn-sm" onclick="TrainerApp.shiftProfileMonth(0)">Hoy</button>
+            <button class="btn btn-outline btn-sm" onclick="TrainerApp.shiftProfileMonth(1)">Siguiente ▶</button>
           </div>
         </div>
         <div class="cal-weekdays">
@@ -505,7 +524,6 @@
           <div class="cal-wd">Jue</div><div class="cal-wd">Vie</div><div class="cal-wd">Sáb</div><div class="cal-wd">Dom</div>
         </div>
         <div class="cal-grid">${cells.join('')}</div>
-        <div class="row-sub" style="margin-top:8px;">💡 Haz clic sobre cualquier clase del calendario para ver asistentes o quitar/gestionar la plaza del socio.</div>
       </div>
     `;
   }
@@ -513,7 +531,7 @@
   function renderMemberProfileView() {
     const m = getMember(state.selectedMemberId);
     if (!m) {
-      return `<div class="card"><div class="row-sub">Socio no encontrado.</div><button class="btn btn-outline btn-sm" style="margin-top:10px;" onclick="GymApp.switchTab('members')">← Volver a Socios</button></div>`;
+      return `<div class="card"><div class="row-sub">Socio no encontrado.</div><button class="btn btn-outline btn-sm" style="margin-top:10px;" onclick="TrainerApp.switchTab('members')">← Volver a Socios</button></div>`;
     }
 
     const today = DB.toISODate(new Date());
@@ -522,52 +540,64 @@
       .filter((b) => b.memberId === m.id && b.date >= today && b.status !== 'cancelled')
       .sort((a, b) => a.date.localeCompare(b.date));
     const memberEnrollments = db.classEnrollments.filter((e) => e.memberId === m.id);
-    const memberApts = db.appointments
-      .filter((a) => a.memberId === m.id)
-      .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+    const memberApts = db.appointments.filter((a) => a.memberId === m.id).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
     const memberLogs = db.progressLogs.filter((p) => p.memberId === m.id).sort((a, b) => b.date.localeCompare(a.date));
 
     return `
       <div class="btn-row" style="margin-bottom:14px; justify-content:space-between;">
-        <button class="btn btn-outline btn-sm" onclick="GymApp.switchTab('members')">← Volver a Socios</button>
+        <button class="btn btn-outline btn-sm" onclick="TrainerApp.switchTab('members')">← Volver a Socios</button>
         <div class="btn-row">
-          <button class="btn btn-accent btn-sm" onclick="GymApp.openEnrollModal('${m.id}')">🗓️ Inscribir en Clases (X meses)</button>
-          <button class="btn btn-primary btn-sm" onclick="GymApp.openDietModal(null, '${m.id}')">🥗 + Nueva Dieta</button>
-          <button class="btn btn-outline btn-sm" onclick="GymApp.openAppointmentModal(null, '${m.id}')">📅 + Nueva Cita</button>
-          <button class="btn btn-whatsapp btn-sm" onclick="GymApp.openCustomNotify('${m.id}')">💬 Avisar</button>
-          <button class="btn btn-outline btn-sm" onclick="GymApp.openMemberModal('${m.id}')">✏️ Editar Ficha</button>
+          <button class="btn btn-accent btn-sm" onclick="TrainerApp.openEnrollModal('${m.id}')">🗓️ Inscribir en Clases (X meses)</button>
+          <button class="btn btn-primary btn-sm" onclick="TrainerApp.openDietModal(null, '${m.id}')">🥗 + Nueva Dieta</button>
+          <button class="btn btn-outline btn-sm" onclick="TrainerApp.openAppointmentModal(null, '${m.id}')">📅 + Nueva Cita</button>
+          <button class="btn btn-whatsapp btn-sm" onclick="TrainerApp.openCustomNotify('${m.id}')">💬 Avisar</button>
+          <button class="btn btn-outline btn-sm" onclick="TrainerApp.openMemberModal('${m.id}')">✏️ Editar Ficha</button>
         </div>
       </div>
 
       <div class="card">
-        <div class="card-header" style="margin-bottom:10px;">
-          <div style="display:flex; align-items:center; gap:14px;">
-            <div class="avatar" style="width:54px; height:54px; font-size:18px;">${esc(initials(m.name))}</div>
-            <div>
-              <div class="row-title" style="font-size:19px;">${esc(m.name)} ${statusBadge(m.status)} ${planBadge(m.planType)}</div>
-              <div class="row-sub">📞 ${esc(m.phone || '—')} · ✉️ ${esc(m.email || '—')} · Alta: ${DB.formatDateES(m.joinedAt)}</div>
-              <div class="row-sub">🎯 ${esc(m.goal || 'Sin objetivo')} ${m.notes ? `· 📝 ${esc(m.notes)}` : ''}</div>
-            </div>
-          </div>
-          <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:10px 14px; display:flex; align-items:center; gap:12px;">
-            <div>
-              <div class="stat-label" style="font-size:10px;">Bonos Disponibles</div>
-              <div style="font-size:22px; font-weight:800; color:var(--primary);">🎟️ ${Number(m.bonusCredits || 0)}</div>
-            </div>
-            <div class="btn-row">
-              <button class="btn btn-outline btn-sm" onclick="GymApp.adjustBonoTrainer('${m.id}', -1)">-1</button>
-              <button class="btn btn-primary btn-sm" onclick="GymApp.adjustBonoTrainer('${m.id}', 1)">+1</button>
-            </div>
+        <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+          <div class="avatar" style="width:56px; height:56px; font-size:18px;">${esc(initials(m.name))}</div>
+          <div style="flex:1; min-width:220px;">
+            <div class="row-title" style="font-size:19px;">${esc(m.name)} ${statusBadge(m.status)}</div>
+            <div class="row-sub">📞 ${esc(m.phone || '—')} · ✉️ ${esc(m.email || '—')} · Alta: ${DB.formatDateES(m.joinedAt)}</div>
+            <div class="row-sub">🎯 ${esc(m.goal || 'Sin objetivo')} ${m.notes ? `· 📝 ${esc(m.notes)}` : ''}</div>
           </div>
         </div>
       </div>
 
-      ${renderMemberCalendarGrid(m.id, state.profileCalYear, state.profileCalMonth)}
+      <div class="bonos-pair">
+        <div class="bono-card">
+          <div>
+            <div class="stat-label" style="font-size:10px;">Bonos Clases Estándar</div>
+            <div style="font-size:24px; font-weight:800; color:var(--primary);">🎟️ ${Number(m.bonusEstandar || 0)}</div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-outline btn-sm" onclick="TrainerApp.adjustBono('${m.id}','estandar',-1)">-1</button>
+            <button class="btn btn-primary btn-sm" onclick="TrainerApp.adjustBono('${m.id}','estandar',1)">+1</button>
+            <button class="btn btn-soft btn-sm" onclick="TrainerApp.adjustBono('${m.id}','estandar',5)">+5</button>
+          </div>
+        </div>
+
+        <div class="bono-card premium-card">
+          <div>
+            <div class="stat-label" style="font-size:10px; color:#a5f3fc;">Bonos Clases Premium</div>
+            <div style="font-size:24px; font-weight:800;">⭐ ${Number(m.bonusPremium || 0)}</div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-outline btn-sm" style="color:#fff; border-color:rgba(255,255,255,0.35);" onclick="TrainerApp.adjustBono('${m.id}','premium',-1)">-1</button>
+            <button class="btn btn-primary btn-sm" onclick="TrainerApp.adjustBono('${m.id}','premium',1)">+1</button>
+            <button class="btn btn-primary btn-sm" onclick="TrainerApp.adjustBono('${m.id}','premium',5)">+5</button>
+          </div>
+        </div>
+      </div>
+
+      ${renderIndividualMemberCalendar(m.id, state.profileCalYear, state.profileCalMonth)}
 
       <div class="grid-2">
         <div class="card">
           <div class="card-header">
-            <div class="card-title">🎟️ Próximas Clases del Socio (${futureBookings.length})</div>
+            <div class="card-title">🎟️ Próximas Clases de ${esc(m.name.split(' ')[0])} (${futureBookings.length})</div>
           </div>
           <div class="item-list" style="max-height:300px; overflow-y:auto;">
             ${futureBookings.slice(0, 25).map((b) => {
@@ -575,10 +605,10 @@
               if (!c) return '';
               return `<div class="list-row">
                 <div>
-                  <div class="row-title">${esc(c.name)} ${statusBadge(b.status)} ${b.usedBono ? '<span class="badge badge-indigo">Con Bono</span>' : ''}</div>
+                  <div class="row-title">${esc(c.name)} ${statusBadge(b.status)} ${tierBadge(c.tier)}</div>
                   <div class="row-sub">📆 ${DB.formatDateES(b.date)} · ⏰ ${esc(c.time)} · 📍 ${esc(c.room)}</div>
                 </div>
-                <button class="btn btn-danger btn-sm" onclick="GymApp.cancelBooking('${b.id}')">Cancelar (+Bono)</button>
+                <button class="btn btn-danger btn-sm" onclick="TrainerApp.cancelBooking('${b.id}', true)">Cancelar (+1 Bono)</button>
               </div>`;
             }).join('') || '<div class="row-sub">No tiene clases futuras reservadas.</div>'}
           </div>
@@ -589,7 +619,7 @@
                 const names = (enr.classIds || []).map((cid) => (getClass(cid) ? getClass(cid).name : 'Clase')).join(', ');
                 return `<div class="list-row" style="margin-bottom:6px;">
                   <div class="row-sub"><strong>${enr.months}m</strong> (${esc(names)}) · Hasta ${DB.formatDateES(enr.endDate)}</div>
-                  <button class="btn btn-danger btn-sm" onclick="GymApp.cancelEnrollment('${enr.id}')">Anular lote</button>
+                  <button class="btn btn-danger btn-sm" onclick="TrainerApp.cancelEnrollment('${enr.id}')">Anular lote</button>
                 </div>`;
               }).join('')}
             </div>
@@ -598,13 +628,16 @@
 
         <div class="card">
           <div class="card-header">
-            <div class="card-title">🎟️ Historial de Bonos y 📅 Citas (${memberApts.length})</div>
+            <div class="card-title">🎟️ Movimientos de Bonos y 📅 Citas</div>
           </div>
           <div class="item-list" style="margin-bottom:12px;">
             ${(m.bonusHistory || []).slice(0, 5).map((bh) => `
               <div class="list-row">
                 <div>
-                  <div class="row-title">${bh.delta >= 0 ? `<span style="color:var(--primary);">+${bh.delta} Bono</span>` : `<span style="color:var(--accent);">${bh.delta} Bono</span>`}</div>
+                  <div class="row-title">
+                    ${bh.delta >= 0 ? `<span style="color:var(--primary);">+${bh.delta}</span>` : `<span style="color:var(--accent);">${bh.delta}</span>`}
+                    Bono ${bh.tier === 'premium' ? '⭐ Premium' : 'Estándar'}
+                  </div>
                   <div class="row-sub">${esc(bh.reason)}</div>
                 </div>
                 <span class="badge badge-gray">${new Date(bh.date).toLocaleDateString('es-ES')}</span>
@@ -620,37 +653,37 @@
 
       <div class="card-header" style="margin-top:6px;">
         <div class="card-title">🥗 Dietas de ${esc(m.name)} (${memberDiets.length})</div>
-        <button class="btn btn-primary btn-sm" onclick="GymApp.openDietModal(null, '${m.id}')">+ Añadir Dieta</button>
+        <button class="btn btn-primary btn-sm" onclick="TrainerApp.openDietModal(null, '${m.id}')">+ Añadir Dieta</button>
       </div>
       ${memberDiets.map((d) => renderDietCard(d, false)).join('') || '<div class="card row-sub">Este socio aún no tiene ninguna dieta asignada.</div>'}
 
       <div class="card">
         <div class="card-header">
           <div class="card-title">📈 Evolución Corporal</div>
-          <button class="btn btn-primary btn-sm" onclick="GymApp.openProgressModal('${m.id}')">+ Medida</button>
+          <button class="btn btn-primary btn-sm" onclick="TrainerApp.openProgressModal('${m.id}')">+ Medida</button>
         </div>
         ${renderProgressChartSVG(memberLogs)}
       </div>
     `;
   }
 
-  // ==================== TRAINER: APPOINTMENTS ====================
+  // ==================== APPOINTMENTS ====================
   function renderAppointmentRow(a, compact) {
     const m = getMember(a.memberId);
     return `<div class="list-row">
       <div style="min-width:210px; flex:1;">
         <div class="row-title">${esc(a.title)} ${statusBadge(a.status)}</div>
         <div class="row-sub">
-          👤 <strong>${esc(m ? m.name : 'Socio eliminado')}</strong> · 🏷 ${esc(a.type)} · 📆 ${DB.formatDateES(a.date)} a las <strong>${esc(a.time)}</strong> (${a.durationMin} min)
+          👤 <strong>${esc(m ? m.name : 'Socio')}</strong> · 🏷 ${esc(a.type)} · 📆 ${DB.formatDateES(a.date)} a las <strong>${esc(a.time)}</strong> (${a.durationMin} min)
         </div>
         ${a.notes && !compact ? `<div class="row-sub" style="margin-top:3px;">📝 ${esc(a.notes)}</div>` : ''}
       </div>
       <div class="btn-row">
-        ${a.status === 'pending' ? `<button class="btn btn-soft btn-sm" onclick="GymApp.setAptStatus('${a.id}','confirmed')">✓ Confirmar</button>` : ''}
-        ${a.status === 'confirmed' ? `<button class="btn btn-outline btn-sm" onclick="GymApp.setAptStatus('${a.id}','completed')">🏁 Completar</button>` : ''}
-        <button class="btn btn-whatsapp btn-sm" onclick="GymApp.notifyAppointment('${a.id}')">💬/✉️ Avisar</button>
-        <button class="btn btn-outline btn-sm" onclick="GymApp.openAppointmentModal('${a.id}')">✏️</button>
-        <button class="btn btn-danger btn-sm" onclick="GymApp.deleteAppointment('${a.id}')">🗑</button>
+        ${a.status === 'pending' ? `<button class="btn btn-soft btn-sm" onclick="TrainerApp.setAptStatus('${a.id}','confirmed')">✓ Confirmar</button>` : ''}
+        ${a.status === 'confirmed' ? `<button class="btn btn-outline btn-sm" onclick="TrainerApp.setAptStatus('${a.id}','completed')">🏁 Completar</button>` : ''}
+        <button class="btn btn-whatsapp btn-sm" onclick="TrainerApp.notifyAppointment('${a.id}')">💬/✉️ Avisar</button>
+        <button class="btn btn-outline btn-sm" onclick="TrainerApp.openAppointmentModal('${a.id}')">✏️</button>
+        <button class="btn btn-danger btn-sm" onclick="TrainerApp.deleteAppointment('${a.id}')">🗑</button>
       </div>
     </div>`;
   }
@@ -670,13 +703,13 @@
       <div class="card">
         <div class="card-header">
           <div class="card-title">📅 Agenda de Citas 1-a-1 (${list.length})</div>
-          <button class="btn btn-primary btn-sm" onclick="GymApp.openAppointmentModal()">+ Nueva Cita</button>
+          <button class="btn btn-primary btn-sm" onclick="TrainerApp.openAppointmentModal()">+ Nueva Cita</button>
         </div>
         <div class="btn-row">
-          <button class="btn btn-sm ${state.aptFilter === 'upcoming' ? 'btn-primary' : 'btn-outline'}" onclick="GymApp.setAptFilter('upcoming')">Próximas</button>
-          <button class="btn btn-sm ${state.aptFilter === 'today' ? 'btn-primary' : 'btn-outline'}" onclick="GymApp.setAptFilter('today')">Hoy</button>
-          <button class="btn btn-sm ${state.aptFilter === 'pending' ? 'btn-primary' : 'btn-outline'}" onclick="GymApp.setAptFilter('pending')">Pendientes / Solicitudes</button>
-          <button class="btn btn-sm ${state.aptFilter === 'all' ? 'btn-primary' : 'btn-outline'}" onclick="GymApp.setAptFilter('all')">Todas</button>
+          <button class="btn btn-sm ${state.aptFilter === 'upcoming' ? 'btn-primary' : 'btn-outline'}" onclick="TrainerApp.setAptFilter('upcoming')">Próximas</button>
+          <button class="btn btn-sm ${state.aptFilter === 'today' ? 'btn-primary' : 'btn-outline'}" onclick="TrainerApp.setAptFilter('today')">Hoy</button>
+          <button class="btn btn-sm ${state.aptFilter === 'pending' ? 'btn-primary' : 'btn-outline'}" onclick="TrainerApp.setAptFilter('pending')">Pendientes / Solicitudes</button>
+          <button class="btn btn-sm ${state.aptFilter === 'all' ? 'btn-primary' : 'btn-outline'}" onclick="TrainerApp.setAptFilter('all')">Todas</button>
         </div>
       </div>
 
@@ -686,8 +719,8 @@
     `;
   }
 
-  // ==================== TRAINER: DIETS ====================
-  function renderDietCard(d, isMemberPortal) {
+  // ==================== DIETS ====================
+  function renderDietCard(d, isPrintOnly) {
     const m = getMember(d.memberId);
     return `
       <div class="card">
@@ -702,17 +735,14 @@
           <div>
             <div class="card-title">🥗 ${esc(d.name)} ${d.active ? '<span class="badge badge-green">Activa</span>' : ''}</div>
             <div class="row-sub">
-              ${!isMemberPortal ? `👤 <strong>${esc(m ? m.name : '—')}</strong> · ` : ''}🎯 ${esc(d.goal || 'Plan personalizado')} · Actualizada: ${DB.formatDateES(d.updatedAt)}
+              👤 <strong>${esc(m ? m.name : '—')}</strong> · 🎯 ${esc(d.goal || 'Plan personalizado')} · Actualizada: ${DB.formatDateES(d.updatedAt)}
             </div>
           </div>
           <div class="btn-row no-print">
-            ${!isMemberPortal ? `
-              <button class="btn btn-whatsapp btn-sm" onclick="GymApp.notifyDiet('${d.id}')">💬/✉️ Avisar Socio</button>
-              <button class="btn btn-outline btn-sm" onclick="GymApp.openDietModal('${d.id}')">✏️ Editar</button>
-              <button class="btn btn-danger btn-sm" onclick="GymApp.deleteDiet('${d.id}')">🗑</button>
-            ` : `
-              <button class="btn btn-primary btn-sm" onclick="window.print()">🖨️ Imprimir / PDF</button>
-            `}
+            <button class="btn btn-whatsapp btn-sm" onclick="TrainerApp.notifyDiet('${d.id}')">💬/✉️ Avisar Socio</button>
+            <button class="btn btn-outline btn-sm" onclick="TrainerApp.openDietModal('${d.id}')">✏️ Editar</button>
+            <button class="btn btn-outline btn-sm" onclick="window.print()">🖨️ PDF</button>
+            <button class="btn btn-danger btn-sm" onclick="TrainerApp.deleteDiet('${d.id}')">🗑</button>
           </div>
         </div>
 
@@ -740,14 +770,14 @@
       <div class="card">
         <div class="card-header" style="margin-bottom:0;">
           <div class="card-title">🥗 Planes Nutricionales / Dietas (${db.diets.length})</div>
-          <button class="btn btn-primary btn-sm" onclick="GymApp.openDietModal()">+ Nueva Dieta</button>
+          <button class="btn btn-primary btn-sm" onclick="TrainerApp.openDietModal()">+ Nueva Dieta</button>
         </div>
       </div>
       ${db.diets.map((d) => renderDietCard(d, false)).join('') || '<div class="card row-sub">Todavía no hay dietas creadas.</div>'}
     `;
   }
 
-  // ==================== TRAINER: CLASSES & ENROLLMENT ====================
+  // ==================== CLASSES & BULK ENROLLMENT ====================
   function getSessionStats(classId, date) {
     const confirmed = db.classBookings.filter((b) => b.classId === classId && b.date === date && b.status === 'confirmed').length;
     const waitlist = db.classBookings.filter((b) => b.classId === classId && b.date === date && b.status === 'waitlist').length;
@@ -769,7 +799,7 @@
           <div class="progress-fill" style="width:${pct}%; background:${pct >= 100 ? 'var(--danger)' : esc(cls.color || 'var(--primary)')}"></div>
         </div>
       </div>
-      <button class="btn btn-outline btn-sm" onclick="GymApp.openSessionModal('${cls.id}', '${date}')">👥 Asistentes</button>
+      <button class="btn btn-outline btn-sm" onclick="TrainerApp.openSessionModal('${cls.id}', '${date}')">👥 Asistentes</button>
     </div>`;
   }
 
@@ -783,20 +813,20 @@
         <div class="card-header">
           <div class="card-title">📆 Clases Dirigidas e Inscripciones</div>
           <div class="btn-row">
-            <button class="btn btn-accent" onclick="GymApp.openEnrollModal()">🗓️ Añadir Socio a Clases (X meses / Año)</button>
-            <button class="btn btn-primary" onclick="GymApp.openClassModal()">+ Añadir Clase</button>
+            <button class="btn btn-accent" onclick="TrainerApp.openEnrollModal()">🗓️ Añadir Socio a Clases (X meses / Año)</button>
+            <button class="btn btn-primary" onclick="TrainerApp.openClassModal()">+ Añadir Clase</button>
           </div>
         </div>
-        <div class="row-sub">Crea clases recurrentes semanales y matricula a cualquier socio en una o varias clases para los próximos 1, 3, 6 o 12 meses con un clic.</div>
+        <div class="row-sub">Define cada clase como <strong>Estándar</strong> o <strong>Premium</strong> e inscribe socios puntualmente o por meses / año completo.</div>
       </div>
 
       <div class="card">
         <div class="card-header">
           <div class="card-title">📅 Horario y Aforo por Día: ${DB.formatDateES(selDate)}</div>
           <div class="btn-row">
-            <button class="btn btn-outline btn-sm" onclick="GymApp.shiftClassDate(-1)">◀ Ayer</button>
-            <input type="date" style="width:auto;" value="${esc(selDate)}" onchange="GymApp.setClassDate(this.value)" />
-            <button class="btn btn-outline btn-sm" onclick="GymApp.shiftClassDate(1)">Mañana ▶</button>
+            <button class="btn btn-outline btn-sm" onclick="TrainerApp.shiftClassDate(-1)">◀ Ayer</button>
+            <input type="date" style="width:auto;" value="${esc(selDate)}" onchange="TrainerApp.setClassDate(this.value)" />
+            <button class="btn btn-outline btn-sm" onclick="TrainerApp.shiftClassDate(1)">Mañana ▶</button>
           </div>
         </div>
         <div class="item-list">
@@ -817,9 +847,9 @@
             <div class="row-sub">🗓 <strong>${formatDaysList(c.daysOfWeek)}</strong> · ⏰ ${esc(c.time)} (${c.durationMin} min)</div>
             <div class="row-sub">📍 ${esc(c.room)} · 👤 ${esc(c.instructor)} · ⚡ ${esc(c.level)}</div>
             <div class="btn-row" style="margin-top:auto; padding-top:6px;">
-              <button class="btn btn-soft btn-sm" onclick="GymApp.openEnrollModal(null, '${c.id}')">+ Inscribir socio</button>
-              <button class="btn btn-outline btn-sm" onclick="GymApp.openClassModal('${c.id}')">✏️</button>
-              <button class="btn btn-danger btn-sm" onclick="GymApp.deleteClass('${c.id}')">🗑</button>
+              <button class="btn btn-soft btn-sm" onclick="TrainerApp.openEnrollModal(null, '${c.id}')">+ Inscribir socio</button>
+              <button class="btn btn-outline btn-sm" onclick="TrainerApp.openClassModal('${c.id}')">✏️</button>
+              <button class="btn btn-danger btn-sm" onclick="TrainerApp.deleteClass('${c.id}')">🗑</button>
             </div>
           </div>
         `).join('')}
@@ -832,16 +862,13 @@
         <div class="item-list">
           ${db.classEnrollments.slice().reverse().map((enr) => {
             const m = getMember(enr.memberId);
-            const names = (enr.classIds || []).map((cid) => {
-              const c = getClass(cid);
-              return c ? c.name : 'Clase';
-            }).join(', ');
+            const names = (enr.classIds || []).map((cid) => (getClass(cid) ? getClass(cid).name : 'Clase')).join(', ');
             return `<div class="list-row">
               <div>
                 <div class="row-title">👤 ${esc(m ? m.name : 'Socio')} · <span class="badge badge-indigo">${enr.months} ${enr.months === 1 ? 'mes' : 'meses'}</span></div>
-                <div class="row-sub">📆 ${esc(names)} · Del ${DB.formatDateES(enr.startDate)} al ${DB.formatDateES(enr.endDate)} (${enr.createdCount} sesiones confirmadas${enr.waitlistCount ? `, ${enr.waitlistCount} en espera` : ''})</div>
+                <div class="row-sub">📆 ${esc(names)} · Del ${DB.formatDateES(enr.startDate)} al ${DB.formatDateES(enr.endDate)} (${enr.createdCount} confirmadas${enr.waitlistCount ? `, ${enr.waitlistCount} espera` : ''})</div>
               </div>
-              <button class="btn btn-danger btn-sm" onclick="GymApp.cancelEnrollment('${enr.id}')">🗑 Anular lote</button>
+              <button class="btn btn-danger btn-sm" onclick="TrainerApp.cancelEnrollment('${enr.id}')">🗑 Anular lote</button>
             </div>`;
           }).join('') || '<div class="row-sub">No hay inscripciones masivas todavía.</div>'}
         </div>
@@ -849,7 +876,7 @@
     `;
   }
 
-  // ==================== TRAINER: TRAINING & PROGRESS ====================
+  // ==================== TRAINING & PROGRESS ====================
   function renderProgressChartSVG(logs) {
     if (!logs || logs.length < 2) {
       return '<div class="row-sub" style="padding:10px 0;">Añade al menos 2 registros de peso para visualizar la gráfica de evolución.</div>';
@@ -887,7 +914,7 @@
         <div class="card">
           <div class="card-header">
             <div class="card-title">💪 Rutinas de Entrenamiento (${db.routines.length})</div>
-            <button class="btn btn-primary btn-sm" onclick="GymApp.openRoutineModal()">+ Asignar Rutina</button>
+            <button class="btn btn-primary btn-sm" onclick="TrainerApp.openRoutineModal()">+ Asignar Rutina</button>
           </div>
           <div class="item-list">
             ${db.routines.map((r) => {
@@ -898,7 +925,7 @@
                     <div class="row-title">${esc(r.name)}</div>
                     <div class="row-sub">👤 ${esc(m ? m.name : '—')} · ${r.daysPerWeek} días/semana</div>
                   </div>
-                  <button class="btn btn-danger btn-sm" onclick="GymApp.deleteRoutine('${r.id}')">🗑</button>
+                  <button class="btn btn-danger btn-sm" onclick="TrainerApp.deleteRoutine('${r.id}')">🗑</button>
                 </div>
                 ${(r.blocks || []).map((b) => `<div style="font-size:12px; margin-bottom:5px;"><strong>${esc(b.day)}:</strong> ${esc(b.exercises)}</div>`).join('')}
               </div>`;
@@ -910,10 +937,10 @@
           <div class="card-header">
             <div class="card-title">📈 Evolución del Socio</div>
             <div class="btn-row">
-              <select style="width:auto;" onchange="GymApp.setProgMember(this.value)">
+              <select style="width:auto;" onchange="TrainerApp.setProgMember(this.value)">
                 ${db.members.map((m) => `<option value="${esc(m.id)}" ${m.id === mId ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}
               </select>
-              <button class="btn btn-primary btn-sm" onclick="GymApp.openProgressModal('${mId}')">+ Medida</button>
+              <button class="btn btn-primary btn-sm" onclick="TrainerApp.openProgressModal('${mId}')">+ Medida</button>
             </div>
           </div>
           ${renderProgressChartSVG(logs)}
@@ -923,7 +950,7 @@
                 <div class="row-title">${DB.formatDateES(l.date)} · <strong>${l.weightKg} kg</strong></div>
                 <div class="row-sub">${l.bodyFatPct ? `Grasa: ${l.bodyFatPct}% · ` : ''}${l.waistCm ? `Cintura: ${l.waistCm}cm · ` : ''}${esc(l.notes)}</div>
               </div>
-              <button class="btn btn-danger btn-sm" onclick="GymApp.deleteProgress('${l.id}')">🗑</button>
+              <button class="btn btn-danger btn-sm" onclick="TrainerApp.deleteProgress('${l.id}')">🗑</button>
             </div>`).join('') || '<div class="row-sub">Sin registros de medidas para este socio.</div>'}
           </div>
         </div>
@@ -931,7 +958,7 @@
     `;
   }
 
-  // ==================== TRAINER: DATABASE & CONFIG ====================
+  // ==================== DATABASE VIEW ====================
   function renderDatabaseView() {
     const tables = [
       ['members', 'Socios', db.members.length],
@@ -941,7 +968,7 @@
       ['classEnrollments', 'Inscripciones (X meses)', db.classEnrollments.length],
       ['classBookings', 'Reservas por Fecha', db.classBookings.length],
       ['routines', 'Rutinas', db.routines.length],
-      ['progressLogs', 'Registros Progreso', db.progressLogs.length],
+      ['progressLogs', 'Progreso', db.progressLogs.length],
       ['notifications', 'Log Avisos', db.notifications.length]
     ];
     const activeRows = db[state.dbTableView] || [];
@@ -949,8 +976,8 @@
     return `
       <div class="card">
         <div class="card-header">
-          <div class="card-title">⚙️ Configuración del Centro (usada en avisos a socios)</div>
-          <button class="btn btn-primary btn-sm" onclick="GymApp.saveGymSettings()">✓ Guardar Ajustes</button>
+          <div class="card-title">⚙️ Configuración de ${esc(db.meta.gymName || 'VK Training')}</div>
+          <button class="btn btn-primary btn-sm" onclick="TrainerApp.saveGymSettings()">✓ Guardar Ajustes</button>
         </div>
         <div class="grid-2">
           <label class="field">Nombre del Gimnasio
@@ -959,7 +986,7 @@
           <label class="field">Nombre del Entrenador
             <input type="text" id="cfg-trainer-name" value="${esc(db.meta.trainerName)}" />
           </label>
-          <label class="field">WhatsApp del Entrenador (para recibir avisos del socio)
+          <label class="field">WhatsApp del Entrenador (para solicitudes de socios)
             <input type="text" id="cfg-trainer-phone" value="${esc(db.meta.trainerPhone)}" />
           </label>
           <label class="field">Email del Entrenador
@@ -970,29 +997,27 @@
 
       <div class="card">
         <div class="card-header">
-          <div class="card-title">🗄️ Base de Datos Relacional Local (Lista para migrar a Servidor)</div>
+          <div class="card-title">🗄️ Base de Datos Compartida (entrenador.html + socio.html)</div>
           <div class="btn-row">
-            <button class="btn btn-soft btn-sm" onclick="GymApp.exportJSON()">⬇️ Exportar JSON</button>
+            <button class="btn btn-soft btn-sm" onclick="TrainerApp.exportJSON()">⬇️ Exportar JSON</button>
             <label class="btn btn-outline btn-sm" style="cursor:pointer;">
-              ⬆️ Importar JSON <input type="file" accept=".json" style="display:none;" onchange="GymApp.importJSON(this)" />
+              ⬆️ Importar JSON <input type="file" accept=".json" style="display:none;" onchange="TrainerApp.importJSON(this)" />
             </label>
-            <button class="btn btn-outline btn-sm" onclick="GymApp.loadDemo()">✨ Restaurar Demo</button>
-            <button class="btn btn-danger btn-sm" onclick="GymApp.resetEmpty()">🗑 Vaciar BD</button>
+            <button class="btn btn-outline btn-sm" onclick="TrainerApp.loadDemo()">✨ Restaurar Demo</button>
+            <button class="btn btn-danger btn-sm" onclick="TrainerApp.resetEmpty()">🗑 Vaciar BD</button>
           </div>
         </div>
 
         <div class="btn-row" style="margin-bottom:12px;">
           ${tables.map(([key, label, count]) => `
             <button class="btn btn-sm ${state.dbTableView === key ? 'btn-primary' : 'btn-outline'}"
-                    onclick="GymApp.setDbTable('${key}')">${esc(label)} (${count})</button>
+                    onclick="TrainerApp.setDbTable('${key}')">${esc(label)} (${count})</button>
           `).join('')}
         </div>
 
         <div class="table-wrap">
           <table>
-            <thead>
-              <tr><th>ID</th><th>Datos del Registro (JSON estructurado)</th></tr>
-            </thead>
+            <thead><tr><th>ID</th><th>Datos del Registro (JSON)</th></tr></thead>
             <tbody>
               ${activeRows.slice(0, 60).map((row) => `
                 <tr>
@@ -1003,241 +1028,22 @@
             </tbody>
           </table>
         </div>
-        ${activeRows.length > 60 ? `<div class="row-sub" style="margin-top:8px;">Mostrando primeros 60 de ${activeRows.length} registros.</div>` : ''}
       </div>
     `;
   }
 
-  // ==================== MEMBER PORTAL VIEWS ====================
-  function renderMemberHome() {
-    const m = getMember(state.activeMemberId);
-    if (!m) return '<div class="card">No hay socios dados de alta todavía. Cambia a Entrenador y añade uno.</div>';
-
-    const today = DB.toISODate(new Date());
-    const nextApt = db.appointments
-      .filter((a) => a.memberId === m.id && a.date >= today && a.status !== 'cancelled')
-      .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0];
-    const activeDiet = db.diets.find((d) => d.memberId === m.id && d.active);
-    const futureBookings = db.classBookings
-      .filter((b) => b.memberId === m.id && b.date >= today && b.status !== 'cancelled')
-      .sort((a, b) => a.date.localeCompare(b.date));
-    const nextBooking = futureBookings[0];
-    const nextCls = nextBooking ? getClass(nextBooking.classId) : null;
-    const lastProg = db.progressLogs.filter((p) => p.memberId === m.id).sort((a, b) => b.date.localeCompare(a.date))[0];
-
-    return `
-      <div class="card" style="background:linear-gradient(135deg,#090d16,#0891b2); color:#fff; border:none;">
-        <div style="display:flex; align-items:center; gap:14px;">
-          <img src="logo.png" alt="VK Training" style="width:56px; height:56px; border-radius:50%; background:#fff; padding:2px; object-fit:cover;" />
-          <div>
-            <div style="font-size:12px; color:#a5f3fc; font-weight:800; text-transform:uppercase;">Portal del Socio · ${esc(db.meta.gymName || 'VK Training')}</div>
-            <div style="font-size:22px; font-weight:800; margin-top:2px;">¡Hola, ${esc(m.name.split(' ')[0])}! 💪</div>
-            <div style="font-size:13px; opacity:0.92; margin-top:4px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-              <span>Tarifa: <strong>${m.planType === 'premium' ? '⭐ Premium' : 'Estándar'}</strong></span>
-              <span>· 🎟️ <strong>${Number(m.bonusCredits || 0)} bono(s) disponible(s)</strong></span>
-              <span>· 🎯 ${esc(m.goal || 'Fitness general')}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="stats-grid">
-        <div class="stat-card">
-          <div class="stat-label">Próxima Cita</div>
-          <div class="stat-value" style="font-size:18px;">${nextApt ? `${DB.formatDateES(nextApt.date)} · ${esc(nextApt.time)}` : 'Sin citas'}</div>
-          <div class="stat-sub">${nextApt ? esc(nextApt.title) : 'Puedes pedir una cita cuando quieras'}</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Próxima Clase Reservada</div>
-          <div class="stat-value" style="font-size:18px;">${nextCls ? `${esc(nextCls.name)}` : 'Ninguna'}</div>
-          <div class="stat-sub">${nextBooking && nextCls ? `${DB.formatDateES(nextBooking.date)} · ${esc(nextCls.time)} (${futureBookings.length} totales)` : 'Apúntate desde Mis Clases'}</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Mi Dieta Activa</div>
-          <div class="stat-value" style="font-size:18px;">${activeDiet ? `${activeDiet.calories} kcal/día` : 'Sin asignar'}</div>
-          <div class="stat-sub">${activeDiet ? `P:${activeDiet.proteinG}g · C:${activeDiet.carbsG}g · G:${activeDiet.fatG}g` : 'Consulta con tu entrenador'}</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Último Peso</div>
-          <div class="stat-value" style="font-size:18px;">${lastProg ? `${lastProg.weightKg} kg` : '—'}</div>
-          <div class="stat-sub">${lastProg ? DB.formatDateES(lastProg.date) : 'Registra tu primer peso'}</div>
-        </div>
-      </div>
-
-      <div class="btn-row">
-        <button class="btn btn-accent" onclick="GymApp.switchTab('m_classes')">📆 Ver Mis Clases / Reservar</button>
-        <button class="btn btn-primary" onclick="GymApp.switchTab('m_diet')">🥗 Ver Mi Dieta</button>
-        <button class="btn btn-outline" onclick="GymApp.openMemberAptRequest()">📅 Solicitar Cita al Entrenador</button>
-      </div>
-    `;
-  }
-
-  function renderMemberClasses() {
-    const m = getMember(state.activeMemberId);
-    if (!m) return '';
-    const today = DB.toISODate(new Date());
-    const upcoming = db.classBookings
-      .filter((b) => b.memberId === m.id && b.date >= today && b.status !== 'cancelled')
-      .sort((a, b) => a.date.localeCompare(b.date));
-
-    const wd = DB.getWeekday(state.classDate);
-    // Filtrado estricto: el socio SOLO ve las clases permitidas por su tarifa (Estándar vs Premium)
-    const allowedAll = db.classes.filter((c) => c.active && DB.canMemberAccessClass(m, c));
-    const dayClasses = allowedAll.filter((c) => (c.daysOfWeek || []).includes(wd));
-    const bonos = Number(m.bonusCredits || 0);
-
-    return `
-      <div class="bono-banner">
-        <div>
-          <div style="font-weight:800; font-size:15px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <span>🎟️ Tus Bonos de Recuperación: <strong style="color:var(--primary-dark); font-size:18px;">${bonos}</strong></span>
-            ${planBadge(m.planType)}
-          </div>
-          <div class="row-sub" style="margin-top:4px;">
-            ${m.planType === 'premium'
-              ? 'Tu tarifa <strong>Premium</strong> te da acceso a todas las clases (Estándar + Premium).'
-              : 'Tu tarifa <strong>Estándar</strong> muestra solo las clases incluidas en Estándar.'}
-            Si cancelas una clase confirmada, recibes automáticamente <strong>+1 bono</strong> para recuperarla otro día.
-          </div>
-        </div>
-        ${(m.bonusHistory || []).length ? `<div class="badge badge-indigo">Último: ${esc((m.bonusHistory[0].delta >= 0 ? '+' : '') + m.bonusHistory[0].delta + ' · ' + m.bonusHistory[0].reason)}</div>` : ''}
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <div class="card-title">📆 Clases Disponibles para Ti (${DB.formatDateES(state.classDate)})</div>
-            <div class="row-sub">Mostrando solo clases compatibles con tu tarifa (${allowedAll.length} clases en catálogo)</div>
-          </div>
-          <div class="btn-row">
-            <button class="btn btn-outline btn-sm" onclick="GymApp.shiftClassDate(-1)">◀</button>
-            <input type="date" style="width:auto;" value="${esc(state.classDate)}" onchange="GymApp.setClassDate(this.value)" />
-            <button class="btn btn-outline btn-sm" onclick="GymApp.shiftClassDate(1)">▶</button>
-          </div>
-        </div>
-        <div class="item-list">
-          ${dayClasses.length ? dayClasses.map((c) => {
-            const stats = getSessionStats(c.id, state.classDate);
-            const myBk = db.classBookings.find((b) => b.classId === c.id && b.date === state.classDate && b.memberId === m.id && b.status !== 'cancelled');
-            const isFull = stats.confirmed >= Number(c.capacity);
-            return `<div class="list-row">
-              <div>
-                <div class="row-title">${esc(c.name)} · ${esc(c.time)} (${c.durationMin} min) ${tierBadge(c.tier)}</div>
-                <div class="row-sub">📍 ${esc(c.room)} · Plazas ocupadas: ${stats.confirmed}/${c.capacity}</div>
-              </div>
-              <div class="btn-row">
-                ${myBk
-                  ? `${statusBadge(myBk.status)} ${myBk.usedBono ? '<span class="badge badge-indigo">Con Bono</span>' : ''} <button class="btn btn-danger btn-sm" onclick="GymApp.cancelBooking('${myBk.id}')">Cancelar (+1 Bono)</button>`
-                  : isFull
-                    ? `<button class="btn btn-outline btn-sm" onclick="GymApp.memberBookClass('${c.id}', '${state.classDate}', false)">⏳ Lista de espera</button>`
-                    : `${bonos > 0 ? `<button class="btn btn-primary btn-sm" onclick="GymApp.memberBookClass('${c.id}', '${state.classDate}', true)">🎟️ Canjear 1 Bono</button>` : ''}
-                       <button class="btn ${bonos > 0 ? 'btn-outline' : 'btn-primary'} btn-sm" onclick="GymApp.memberBookClass('${c.id}', '${state.classDate}', false)">✓ Apuntarme</button>`
-                }
-              </div>
-            </div>`;
-          }).join('') : '<div class="row-sub">No hay clases disponibles para tu tarifa este día. Prueba otro día en el calendario.</div>'}
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title">🗓️ Mis Próximas Clases Reservadas (${upcoming.length})</div>
-        </div>
-        <div class="item-list">
-          ${upcoming.slice(0, 30).map((b) => {
-            const c = getClass(b.classId);
-            if (!c) return '';
-            return `<div class="list-row">
-              <div>
-                <div class="row-title">${esc(c.name)} ${statusBadge(b.status)} ${b.usedBono ? '<span class="badge badge-indigo">🎟️ Con Bono</span>' : ''}</div>
-                <div class="row-sub">📆 ${DB.formatDateES(b.date)} · ⏰ ${esc(c.time)} · 📍 ${esc(c.room)}</div>
-              </div>
-              <button class="btn btn-danger btn-sm" onclick="GymApp.cancelBooking('${b.id}')">${b.status === 'confirmed' ? 'Cancelar (+1 Bono)' : 'Quitar de espera'}</button>
-            </div>`;
-          }).join('') || '<div class="row-sub">No tienes clases reservadas todavía.</div>'}
-          ${upcoming.length > 30 ? `<div class="row-sub">Mostrando las próximas 30 de ${upcoming.length} sesiones reservadas en tu calendario.</div>` : ''}
-        </div>
-      </div>
-    `;
-  }
-
-  function renderMemberDiet() {
-    const m = getMember(state.activeMemberId);
-    if (!m) return '';
-    const diets = db.diets.filter((d) => d.memberId === m.id);
-    return diets.length
-      ? diets.map((d) => renderDietCard(d, true)).join('')
-      : '<div class="card row-sub">Tu entrenador aún no ha subido tu dieta personalizada.</div>';
-  }
-
-  function renderMemberAppointments() {
-    const m = getMember(state.activeMemberId);
-    if (!m) return '';
-    const list = db.appointments.filter((a) => a.memberId === m.id).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
-    return `
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title">📅 Mis Citas con el Entrenador (${list.length})</div>
-          <button class="btn btn-accent btn-sm" onclick="GymApp.openMemberAptRequest()">+ Solicitar Cita</button>
-        </div>
-        <div class="item-list">
-          ${list.map((a) => `<div class="list-row">
-            <div>
-              <div class="row-title">${esc(a.title)} ${statusBadge(a.status)}</div>
-              <div class="row-sub">🏷 ${esc(a.type)} · 📆 ${DB.formatDateES(a.date)} a las ${esc(a.time)} (${a.durationMin} min)</div>
-              ${a.notes ? `<div class="row-sub">📝 ${esc(a.notes)}</div>` : ''}
-            </div>
-            ${a.status !== 'cancelled' && a.status !== 'completed' ? `<button class="btn btn-danger btn-sm" onclick="GymApp.setAptStatus('${a.id}','cancelled')">Cancelar</button>` : ''}
-          </div>`).join('') || '<div class="row-sub">No tienes citas registradas.</div>'}
-        </div>
-      </div>
-    `;
-  }
-
-  function renderMemberProgress() {
-    const m = getMember(state.activeMemberId);
-    if (!m) return '';
-    const logs = db.progressLogs.filter((p) => p.memberId === m.id).sort((a, b) => b.date.localeCompare(a.date));
-    const rut = db.routines.find((r) => r.memberId === m.id);
-
-    return `
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title">📈 Mi Evolución</div>
-          <button class="btn btn-primary btn-sm" onclick="GymApp.openProgressModal('${m.id}')">+ Registrar Peso Hoy</button>
-        </div>
-        ${renderProgressChartSVG(logs)}
-        <div class="item-list" style="margin-top:12px;">
-          ${logs.map((l) => `<div class="list-row">
-            <div>
-              <div class="row-title">${DB.formatDateES(l.date)} · <strong>${l.weightKg} kg</strong></div>
-              <div class="row-sub">${l.bodyFatPct ? `Grasa: ${l.bodyFatPct}% · ` : ''}${l.waistCm ? `Cintura: ${l.waistCm}cm · ` : ''}${esc(l.notes)}</div>
-            </div>
-          </div>`).join('') || '<div class="row-sub">Sin registros todavía.</div>'}
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-title" style="margin-bottom:10px;">💪 Mi Rutina de Entrenamiento</div>
-        ${rut ? `
-          <div style="font-weight:800; margin-bottom:6px;">${esc(rut.name)} (${rut.daysPerWeek} días/semana)</div>
-          ${(rut.blocks || []).map((b) => `<div class="meal-box"><strong>${esc(b.day)}</strong><div class="row-sub" style="color:var(--text); margin-top:3px;">${esc(b.exercises)}</div></div>`).join('')}
-        ` : '<div class="row-sub">Aún no tienes una rutina asignada.</div>'}
-      </div>
-    `;
-  }
-
-  // ==================== MODALS & CRUD ACTIONS ====================
+  // ==================== CRUD & MODALS ====================
   function openMemberModal(id) {
     const m = id ? getMember(id) : null;
     $('modal-member-title').textContent = m ? 'Editar Socio' : 'Nuevo Socio';
     $('mem-id').value = m ? m.id : '';
     $('mem-name').value = m ? m.name : '';
     $('mem-status').value = m ? m.status : 'active';
-    $('mem-plan').value = m ? (m.planType || 'estandar') : 'estandar';
-    $('mem-bonos').value = m ? Number(m.bonusCredits || 0) : 0;
     $('mem-phone').value = m ? m.phone : '';
     $('mem-email').value = m ? m.email : '';
+    $('mem-pass').value = m ? (m.password || '1234') : '1234';
+    $('mem-bono-est').value = m ? Number(m.bonusEstandar || 0) : 0;
+    $('mem-bono-prem').value = m ? Number(m.bonusPremium || 0) : 0;
     $('mem-goal').value = m ? m.goal : '';
     $('mem-birth').value = m ? (m.birthYear || '') : '';
     $('mem-height').value = m ? (m.heightCm || '') : '';
@@ -1253,10 +1059,11 @@
     const payload = {
       name,
       status: $('mem-status').value,
-      planType: $('mem-plan').value || 'estandar',
-      bonusCredits: Math.max(0, Number($('mem-bonos').value) || 0),
       phone: $('mem-phone').value.trim().replace(/\s+/g, ''),
-      email: $('mem-email').value.trim(),
+      email: $('mem-email').value.trim().toLowerCase(),
+      password: $('mem-pass').value.trim() || '1234',
+      bonusEstandar: Math.max(0, Number($('mem-bono-est').value) || 0),
+      bonusPremium: Math.max(0, Number($('mem-bono-prem').value) || 0),
       goal: $('mem-goal').value.trim(),
       birthYear: Number($('mem-birth').value) || null,
       heightCm: Number($('mem-height').value) || null,
@@ -1271,7 +1078,7 @@
     }
     persist();
     closeModal('modal-member');
-    showToast('✓ Socio guardado en la base de datos');
+    showToast('✓ Socio guardado');
     renderAll();
   }
 
@@ -1282,7 +1089,85 @@
     db.classBookings = db.classBookings.filter((b) => b.memberId !== id);
     db.classEnrollments = db.classEnrollments.filter((e) => e.memberId !== id);
     persist();
+    if (state.tab === 'member_profile' && state.selectedMemberId === id) state.tab = 'members';
     showToast('Socio eliminado');
+    renderAll();
+  }
+
+  function openMemberProfile(memberId) {
+    const now = new Date();
+    state.selectedMemberId = memberId;
+    state.profileCalYear = now.getFullYear();
+    state.profileCalMonth = now.getMonth();
+    switchTab('member_profile');
+  }
+
+  function shiftProfileMonth(delta) {
+    if (delta === 0) {
+      const now = new Date();
+      state.profileCalYear = now.getFullYear();
+      state.profileCalMonth = now.getMonth();
+    } else {
+      const d = new Date(state.profileCalYear, state.profileCalMonth + delta, 1);
+      state.profileCalYear = d.getFullYear();
+      state.profileCalMonth = d.getMonth();
+    }
+    renderAll();
+  }
+
+  function shiftGlobalMonth(delta) {
+    if (delta === 0) {
+      const now = new Date();
+      state.globalCalYear = now.getFullYear();
+      state.globalCalMonth = now.getMonth();
+    } else {
+      const d = new Date(state.globalCalYear, state.globalCalMonth + delta, 1);
+      state.globalCalYear = d.getFullYear();
+      state.globalCalMonth = d.getMonth();
+    }
+    renderAll();
+  }
+
+  function adjustBono(memberId, tier, delta) {
+    const m = getMember(memberId);
+    if (!m) return;
+    const total = DB.adjustMemberBono(
+      m,
+      tier,
+      delta,
+      delta > 0 ? `Bono ${tier} añadido por entrenador` : `Bono ${tier} ajustado por entrenador`
+    );
+    persist();
+    showToast(`🎟️ Bonos ${tier === 'premium' ? 'Premium' : 'Estándar'} de ${m.name.split(' ')[0]}: ${total}`);
+    renderAll();
+  }
+
+  // Modal individual al pinchar una clase en la ficha de UN socio (sin mostrar otros socios)
+  function openMemberBookingModal(bookingId) {
+    const b = db.classBookings.find((x) => x.id === bookingId);
+    if (!b) return;
+    const m = getMember(b.memberId);
+    const c = getClass(b.classId);
+    $('modal-mb-title').textContent = `Reserva individual · ${m ? m.name : 'Socio'}`;
+    $('modal-mb-body').innerHTML = `
+      <div class="row-title" style="font-size:17px;">${esc(c ? c.name : 'Clase')} ${tierBadge(c ? c.tier : 'estandar')}</div>
+      <div class="row-sub">📆 Fecha: <strong>${DB.formatDateES(b.date)}</strong> · ⏰ ${esc(c ? c.time : '')} · 📍 ${esc(c ? c.room : '')}</div>
+      <div class="row-sub">Estado actual: ${statusBadge(b.status)}</div>
+    `;
+    $('modal-mb-foot').innerHTML = `
+      <button class="btn btn-outline" onclick="TrainerApp.closeModal('modal-member-booking')">Cerrar</button>
+      ${b.status === 'waitlist' ? `<button class="btn btn-soft" onclick="TrainerApp.promoteIndividualBooking('${b.id}')">✓ Pasar a confirmada</button>` : ''}
+      <button class="btn btn-danger" onclick="TrainerApp.cancelBooking('${b.id}', true); TrainerApp.closeModal('modal-member-booking')">Cancelar y liberar +1 bono</button>
+    `;
+    openModal('modal-member-booking');
+  }
+
+  function promoteIndividualBooking(bookingId) {
+    const b = db.classBookings.find((x) => x.id === bookingId);
+    if (b) b.status = 'confirmed';
+    persist();
+    closeModal('modal-member-booking');
+    showToast('✓ Reserva confirmada');
     renderAll();
   }
 
@@ -1302,13 +1187,6 @@
     openModal('modal-appointment');
   }
 
-  function openMemberAptRequest() {
-    openAppointmentModal(null, state.activeMemberId);
-    $('apt-status').value = 'pending';
-    $('apt-auto-notify').checked = false;
-    $('modal-apt-title').textContent = 'Solicitar Cita al Entrenador';
-  }
-
   function saveAppointment() {
     const id = $('apt-id').value;
     const memberId = $('apt-member').value;
@@ -1318,11 +1196,7 @@
     if (!memberId || !date || !time) return alert('Completa socio, fecha y hora.');
 
     const payload = {
-      memberId,
-      type: $('apt-type').value,
-      title,
-      date,
-      time,
+      memberId, type: $('apt-type').value, title, date, time,
       durationMin: Number($('apt-duration').value) || 45,
       status: $('apt-status').value,
       notes: $('apt-notes').value.trim()
@@ -1341,9 +1215,7 @@
     showToast('✓ Cita guardada');
     renderAll();
 
-    if ($('apt-auto-notify').checked) {
-      notifyAppointment(savedId);
-    }
+    if ($('apt-auto-notify').checked) notifyAppointment(savedId);
   }
 
   function setAptStatus(id, status) {
@@ -1364,8 +1236,7 @@
 
   // ==================== DIET MODAL ====================
   function renderMealEditorRows(meals) {
-    const container = $('diet-meals-editor');
-    container.innerHTML = (meals || []).map((meal, idx) => `
+    $('diet-meals-editor').innerHTML = (meals || []).map((meal, idx) => `
       <div class="list-row" data-meal-idx="${idx}" style="align-items:flex-start;">
         <div style="flex:1; display:flex; flex-direction:column; gap:6px;">
           <input type="text" class="meal-name-inp" value="${esc(meal.name)}" placeholder="Ej. Desayuno (08:00)" />
@@ -1377,7 +1248,6 @@
   }
 
   function addMealEditorRow(name, items) {
-    const container = $('diet-meals-editor');
     const div = document.createElement('div');
     div.className = 'list-row';
     div.setAttribute('data-meal-idx', 'new');
@@ -1389,7 +1259,7 @@
       </div>
       <button type="button" class="btn btn-danger btn-sm" onclick="this.closest('[data-meal-idx]').remove()">✕</button>
     `;
-    container.appendChild(div);
+    $('diet-meals-editor').appendChild(div);
   }
 
   function applyDietTemplate(key) {
@@ -1438,8 +1308,7 @@
     });
 
     const payload = {
-      memberId,
-      name,
+      memberId, name,
       goal: $('diet-goal').value.trim(),
       calories: Number($('diet-kcal').value) || 2000,
       proteinG: Number($('diet-prot').value) || 0,
@@ -1447,9 +1316,7 @@
       fatG: Number($('diet-fat').value) || 0,
       waterL: Number($('diet-water').value) || 2.5,
       notes: $('diet-notes').value.trim(),
-      meals,
-      active: true,
-      updatedAt: DB.toISODate(new Date())
+      meals, active: true, updatedAt: DB.toISODate(new Date())
     };
 
     let savedId = id;
@@ -1457,7 +1324,6 @@
       const idx = db.diets.findIndex((d) => d.id === id);
       if (idx >= 0) db.diets[idx] = { ...db.diets[idx], ...payload };
     } else {
-      // Marcar anteriores del mismo socio como no activas si prefieres historial
       db.diets.forEach((d) => { if (d.memberId === memberId) d.active = false; });
       savedId = DB.uid('diet');
       db.diets.unshift({ id: savedId, ...payload });
@@ -1467,9 +1333,7 @@
     showToast('✓ Dieta guardada');
     renderAll();
 
-    if ($('diet-auto-notify').checked) {
-      notifyDiet(savedId);
-    }
+    if ($('diet-auto-notify').checked) notifyDiet(savedId);
   }
 
   function deleteDiet(id) {
@@ -1479,7 +1343,7 @@
     renderAll();
   }
 
-  // ==================== CLASS & RECURRING ENROLLMENT ====================
+  // ==================== CLASS & ENROLLMENT ====================
   function openClassModal(classId) {
     const c = classId ? getClass(classId) : null;
     $('modal-class-title').textContent = c ? 'Editar Clase' : 'Nueva Clase Dirigida';
@@ -1570,7 +1434,7 @@
     fillMemberSelect('enr-member', defaultMemberId || (db.members[0] && db.members[0].id));
     $('enr-start').value = DB.toISODate(new Date());
     $('enr-months').value = 3;
-    $('enr-auto-notify').checked = true;
+    $('enr-auto-notify').checked = false;
 
     const listEl = $('enr-classes-list');
     listEl.innerHTML = db.classes.map((c) => {
@@ -1614,7 +1478,7 @@
         m,
         'Calendario de clases',
         `Confirmación de clases en ${db.meta.gymName}`,
-        `¡Hola ${m ? m.name.split(' ')[0] : ''}! 💪\n\nTe hemos inscrito en: *${classNames}* durante los próximos *${months} ${months === 1 ? 'mes' : 'meses'}* (hasta el ${DB.formatDateES(res.endDate)}).\n• Sesiones confirmadas: ${res.createdCount}${res.waitlistCount ? `\n• Sesiones en lista de espera: ${res.waitlistCount}` : ''}\n\n¡Nos vemos entrenando!`
+        `¡Hola ${m ? m.name.split(' ')[0] : ''}! 💪\n\nTe hemos inscrito en: *${classNames}* durante los próximos *${months} ${months === 1 ? 'mes' : 'meses'}* (hasta el ${DB.formatDateES(res.endDate)}).\n• Sesiones confirmadas: ${res.createdCount}${res.waitlistCount ? `\n• Sesiones en lista de espera: ${res.waitlistCount}` : ''}\n\n¡Nos vemos en ${db.meta.gymName}!`
       );
     }
   }
@@ -1639,12 +1503,12 @@
     const availableMembers = db.members.filter((m) => !bookedIds.has(m.id));
 
     $('modal-session-body').innerHTML = `
-      <div class="row-sub">Sala: <strong>${esc(cls.room)}</strong> · Aforo: <strong>${bookings.filter((b) => b.status === 'confirmed').length}/${cls.capacity}</strong></div>
+      <div class="row-sub">Sala: <strong>${esc(cls.room)}</strong> · ${tierBadge(cls.tier)} · Aforo: <strong>${bookings.filter((b) => b.status === 'confirmed').length}/${cls.capacity}</strong></div>
       <div class="btn-row">
         <select id="sess-add-member" style="flex:1;">
           ${availableMembers.map((m) => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('') || '<option value="">Todos los socios ya están apuntados</option>'}
         </select>
-        ${availableMembers.length ? `<button class="btn btn-primary btn-sm" onclick="GymApp.addMemberToSession('${classId}','${date}')">+ Añadir a esta sesión</button>` : ''}
+        ${availableMembers.length ? `<button class="btn btn-primary btn-sm" onclick="TrainerApp.addMemberToSession('${classId}','${date}')">+ Añadir a esta sesión</button>` : ''}
       </div>
       <div class="item-list">
         ${bookings.map((b) => {
@@ -1655,8 +1519,8 @@
               <div class="row-sub">${b.enrollmentId ? 'Inscripción recurrente' : 'Reserva puntual'}</div>
             </div>
             <div class="btn-row">
-              ${b.status === 'waitlist' ? `<button class="btn btn-soft btn-sm" onclick="GymApp.promoteBooking('${b.id}','${classId}','${date}')">Pasar a confirmada</button>` : ''}
-              <button class="btn btn-danger btn-sm" onclick="GymApp.removeFromSession('${b.id}','${classId}','${date}')">Quitar</button>
+              ${b.status === 'waitlist' ? `<button class="btn btn-soft btn-sm" onclick="TrainerApp.promoteBooking('${b.id}','${classId}','${date}')">Pasar a confirmada</button>` : ''}
+              <button class="btn btn-danger btn-sm" onclick="TrainerApp.removeFromSession('${b.id}','${classId}','${date}')">Quitar</button>
             </div>
           </div>`;
         }).join('') || '<div class="row-sub">Nadie inscrito todavía para este día.</div>'}
@@ -1668,7 +1532,7 @@
   function addMemberToSession(classId, date) {
     const memberId = $('sess-add-member').value;
     if (!memberId) return;
-    const res = DB.bookClassForMember(db, { classId, memberId, date, useBono: false, byTrainer: true });
+    const res = DB.bookClassForMember(db, { classId, memberId, date, byTrainer: true });
     if (!res.ok) return alert(res.error);
     persist();
     openSessionModal(classId, date);
@@ -1690,69 +1554,17 @@
     renderAll();
   }
 
-  function memberBookClass(classId, date, useBono) {
-    const res = DB.bookClassForMember(db, {
-      classId,
-      memberId: state.activeMemberId,
-      date,
-      useBono: Boolean(useBono),
-      byTrainer: false
-    });
-    if (!res.ok) return alert(res.error);
-    persist();
-    if (res.status === 'waitlist') {
-      showToast('⏳ Clase llena: añadido a lista de espera (no se gasta bono)');
-    } else if (res.usedBono) {
-      showToast('🎟️ ¡Plaza reservada canjeando 1 Bono!');
-    } else {
-      showToast('✓ Plaza reservada');
-    }
-    renderAll();
-  }
-
-  function cancelBooking(bookingId) {
-    const res = DB.cancelBookingWithBono(db, bookingId, true);
+  function cancelBooking(bookingId, grantBono) {
+    const res = DB.cancelBookingWithBono(db, bookingId, { grantBono: grantBono !== false, byMember: false });
     if (!res.ok) return;
     persist();
-    if (res.bonoAwarded) {
-      showToast(`✓ Reserva cancelada · ¡+1 Bono añadido! (Total: ${res.bonusCredits})`);
-    } else {
-      showToast('Reserva quitada de lista de espera');
-    }
+    showToast(res.bonoAwarded
+      ? `✓ Reserva cancelada · +1 bono ${res.tier === 'premium' ? 'Premium' : 'Estándar'} liberado`
+      : 'Reserva anulada');
     renderAll();
   }
 
-  function openMemberProfile(memberId) {
-    const now = new Date();
-    state.selectedMemberId = memberId;
-    state.profileCalYear = now.getFullYear();
-    state.profileCalMonth = now.getMonth();
-    switchTab('member_profile');
-  }
-
-  function shiftProfileMonth(delta) {
-    if (delta === 0) {
-      const now = new Date();
-      state.profileCalYear = now.getFullYear();
-      state.profileCalMonth = now.getMonth();
-    } else {
-      const d = new Date(state.profileCalYear, state.profileCalMonth + delta, 1);
-      state.profileCalYear = d.getFullYear();
-      state.profileCalMonth = d.getMonth();
-    }
-    renderAll();
-  }
-
-  function adjustBonoTrainer(memberId, delta) {
-    const m = getMember(memberId);
-    if (!m) return;
-    const total = DB.adjustMemberBonus(m, delta, delta > 0 ? 'Bono añadido por el entrenador' : 'Bono descontado por el entrenador');
-    persist();
-    showToast(`🎟️ Bonos de ${m.name.split(' ')[0]}: ${total}`);
-    renderAll();
-  }
-
-  // ==================== NOTIFICATIONS (WHATSAPP & EMAIL) ====================
+  // ==================== NOTIFICATIONS (TRAINER -> MEMBER) ====================
   function openNotifyModal(member, category, subject, message) {
     state.notifyContext = { member, category };
     $('modal-notify-title').textContent = `📣 Avisar a ${member ? member.name : 'Socio'}`;
@@ -1779,7 +1591,7 @@
     const m = getMember(d.memberId);
     const first = m ? m.name.split(' ')[0] : '';
     const mealsTxt = (d.meals || []).map((meal) => `• *${meal.name}*: ${meal.items}`).join('\n');
-    const msg = `¡Hola ${first}! 🥗\n\nTu entrenador ha actualizado tu plan nutricional: *${d.name}*\n🔥 Objetivo: ${d.calories} kcal/día (P: ${d.proteinG}g · C: ${d.carbsG}g · G: ${d.fatG}g · 💧 ${d.waterL || 2.5}L)\n\n${mealsTxt}${d.notes ? `\n\n📌 Notas: ${d.notes}` : ''}\n\nYa puedes consultarlo completo en tu Portal del Socio.`;
+    const msg = `¡Hola ${first}! 🥗\n\nTu entrenador de *${db.meta.gymName}* ha actualizado tu plan nutricional: *${d.name}*\n🔥 Objetivo: ${d.calories} kcal/día (P: ${d.proteinG}g · C: ${d.carbsG}g · G: ${d.fatG}g · 💧 ${d.waterL || 2.5}L)\n\n${mealsTxt}${d.notes ? `\n\n📌 Notas: ${d.notes}` : ''}\n\nYa puedes consultarlo completo entrando en tu Portal del Socio.`;
     openNotifyModal(m, 'Dieta', `Tu nueva dieta: ${d.name}`, msg);
   }
 
@@ -1864,12 +1676,9 @@
       if (day || exercises) blocks.push({ day: day || 'Sesión', exercises });
     });
     db.routines.unshift({
-      id: DB.uid('rut'),
-      memberId,
-      name,
+      id: DB.uid('rut'), memberId, name,
       daysPerWeek: Number($('rut-days').value) || 3,
-      blocks,
-      updatedAt: DB.toISODate(new Date())
+      blocks, updatedAt: DB.toISODate(new Date())
     });
     persist();
     closeModal('modal-routine');
@@ -1899,10 +1708,7 @@
     const weightKg = Number($('prog-weight').value);
     if (!memberId || !date || !weightKg) return alert('Introduce fecha y peso.');
     db.progressLogs.push({
-      id: DB.uid('prog'),
-      memberId,
-      date,
-      weightKg,
+      id: DB.uid('prog'), memberId, date, weightKg,
       bodyFatPct: Number($('prog-fat').value) || null,
       waistCm: Number($('prog-waist').value) || null,
       notes: $('prog-notes').value.trim()
@@ -1920,7 +1726,7 @@
     renderAll();
   }
 
-  // ==================== DATABASE MANAGEMENT ====================
+  // ==================== DATABASE OPS ====================
   function saveGymSettings() {
     db.meta.gymName = $('cfg-gym-name').value.trim() || 'VK Training';
     db.meta.trainerName = $('cfg-trainer-name').value.trim() || 'Entrenador Principal';
@@ -1948,16 +1754,13 @@
     reader.onload = () => {
       try {
         const parsed = JSON.parse(reader.result);
-        if (!parsed || !Array.isArray(parsed.members) || !Array.isArray(parsed.classes)) {
-          throw new Error('Formato inválido');
-        }
+        if (!parsed || !Array.isArray(parsed.members) || !Array.isArray(parsed.classes)) throw new Error('Formato inválido');
         db = DB.normalizeDB(parsed);
         persist();
-        state.activeMemberId = db.members[0] ? db.members[0].id : '';
-        showToast('✓ Base de datos importada correctamente');
+        showToast('✓ Base de datos importada');
         renderAll();
       } catch (e) {
-        alert('No se pudo importar el archivo JSON: ' + e.message);
+        alert('Error al importar JSON: ' + e.message);
       }
     };
     reader.readAsText(file);
@@ -1967,7 +1770,7 @@
     if (!confirm('¿Restaurar los datos de demostración?')) return;
     db = DB.createDemoData();
     persist();
-    state.activeMemberId = db.members[0] ? db.members[0].id : '';
+    state.selectedMemberId = db.members[0] ? db.members[0].id : '';
     showToast('✨ Datos demo restaurados');
     renderAll();
   }
@@ -1976,25 +1779,15 @@
     if (!confirm('¿Vaciar toda la base de datos local?')) return;
     db = DB.createEmptySchema();
     persist();
-    state.activeMemberId = '';
+    state.selectedMemberId = '';
     showToast('Base de datos vaciada');
     renderAll();
   }
 
-  // ==================== EVENT WIRING ====================
   function bindStaticEvents() {
     document.body.addEventListener('click', (e) => {
       const navBtn = e.target.closest('[data-tab]');
-      if (navBtn) {
-        switchTab(navBtn.getAttribute('data-tab'));
-      }
-    });
-
-    $('btn-role-trainer').addEventListener('click', () => setRole('trainer'));
-    $('btn-role-member').addEventListener('click', () => setRole('member'));
-    $('member-impersonate-select').addEventListener('change', (e) => {
-      state.activeMemberId = e.target.value;
-      renderAll();
+      if (navBtn) switchTab(navBtn.getAttribute('data-tab'));
     });
 
     $('btn-toggle-theme').addEventListener('click', () => {
@@ -2034,19 +1827,23 @@
     $('enr-start').addEventListener('change', updateEnrollLivePreview);
   }
 
-  window.GymApp = {
+  window.TrainerApp = {
     switchTab,
     openModal,
     closeModal,
     openMemberModal,
     openMemberProfile,
     shiftProfileMonth,
-    adjustBonoTrainer,
+    shiftGlobalMonth,
+    setGlobalClassFilter: (v) => { state.globalCalClassFilter = v; renderAll(); },
+    setGlobalMemberFilter: (v) => { state.globalCalMemberFilter = v; renderAll(); },
+    adjustBono,
+    openMemberBookingModal,
+    promoteIndividualBooking,
     deleteMember,
     setMemberSearch: (v) => { state.memberSearch = v; renderAll(); },
     setMemberFilter: (v) => { state.memberFilter = v; renderAll(); },
     openAppointmentModal,
-    openMemberAptRequest,
     setAptStatus,
     deleteAppointment,
     setAptFilter: (v) => { state.aptFilter = v; renderAll(); },
@@ -2063,7 +1860,6 @@
     addMemberToSession,
     promoteBooking,
     removeFromSession,
-    memberBookClass,
     cancelBooking,
     notifyAppointment,
     notifyDiet,

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VK Training · Área del Socio</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- ==================== PANTALLA DE ACCESO / REGISTRO ==================== -->
+  <section id="auth-screen" class="auth-screen" style="display:none;">
+    <div class="auth-card">
+      <div class="auth-header">
+        <img src="logo.png" alt="VK Training" class="auth-logo" />
+        <h1 style="font-size:21px; font-weight:800;">VK Training</h1>
+        <div class="row-sub">Entrenamiento y Nutrición · Portal del Socio</div>
+      </div>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab-btn active" id="tab-btn-login">Iniciar Sesión</button>
+        <button type="button" class="auth-tab-btn" id="tab-btn-register">Soy Nuevo (Registro)</button>
+      </div>
+
+      <!-- FORM LOGIN -->
+      <form id="form-login" class="item-list">
+        <label class="field">Correo o Teléfono
+          <input type="text" id="login-identifier" placeholder="carlos.ruiz@correo.es o 34612345678" required />
+        </label>
+        <label class="field">Contraseña
+          <input type="password" id="login-password" placeholder="••••" required />
+        </label>
+        <button type="submit" class="btn btn-primary" style="width:100%; padding:11px;">Entrar a mi cuenta</button>
+
+        <div style="margin-top:8px; padding-top:10px; border-top:1px solid var(--border);">
+          <div class="row-sub" style="margin-bottom:6px; text-align:center;">Acceso rápido demo (contraseña: <strong>1234</strong>):</div>
+          <div class="btn-row" style="justify-content:center;" id="demo-quick-logins"></div>
+        </div>
+      </form>
+
+      <!-- FORM REGISTRO -->
+      <form id="form-register" class="item-list" style="display:none;">
+        <label class="field">Nombre completo *
+          <input type="text" id="reg-name" placeholder="Tu nombre y apellidos" required />
+        </label>
+        <div class="grid-2">
+          <label class="field">Correo electrónico *
+            <input type="email" id="reg-email" placeholder="tu@correo.es" required />
+          </label>
+          <label class="field">Teléfono WhatsApp *
+            <input type="tel" id="reg-phone" placeholder="34600000000" required />
+          </label>
+        </div>
+        <label class="field">Contraseña *
+          <input type="password" id="reg-password" placeholder="Crea tu contraseña" required />
+        </label>
+        <label class="field">Objetivo principal
+          <input type="text" id="reg-goal" placeholder="Pérdida de peso, fuerza, tonificación..." />
+        </label>
+        <label class="field">Observaciones o lesiones (opcional)
+          <textarea id="reg-notes" style="min-height:56px;" placeholder="Alergias, molestias físicas, horario preferido..."></textarea>
+        </label>
+        <button type="submit" class="btn btn-primary" style="width:100%; padding:11px;">Crear mi cuenta y entrar</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ==================== PORTAL DEL SOCIO LOGUEADO ==================== -->
+  <div id="member-shell" class="app-shell" style="display:none;">
+    <aside class="sidebar">
+      <div class="brand">
+        <img src="logo.png" alt="VK Training" class="brand-logo" />
+        <div>
+          <div class="brand-title" id="brand-gym-name">VK Training</div>
+          <div class="brand-sub" id="member-sidebar-name">Área del Socio</div>
+        </div>
+      </div>
+
+      <div class="nav-section-label">Mi Área Personal</div>
+      <nav class="side-nav" id="side-nav"></nav>
+
+      <div class="sidebar-footer">
+        <button class="btn btn-outline btn-sm" style="color:#e2e8f0; border-color:rgba(255,255,255,0.18)" id="btn-logout-side">🚪 Cerrar sesión</button>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <img src="logo.png" alt="VK Training" class="mobile-brand-logo" />
+          <h1 class="page-title" id="page-title">Mi Resumen</h1>
+        </div>
+        <div class="topbar-right">
+          <span class="badge badge-gray" id="topbar-member-badge"></span>
+          <button class="btn btn-outline btn-sm" id="btn-toggle-theme" title="Modo claro / oscuro">🌙</button>
+          <button class="btn btn-outline btn-sm" id="btn-logout-top">🚪 Salir</button>
+        </div>
+      </header>
+
+      <main class="content" id="main-content"></main>
+    </div>
+  </div>
+
+  <nav class="mobile-nav" id="mobile-nav" style="display:none;"></nav>
+
+  <!-- ==================== MODAL: SOLICITAR CITA ==================== -->
+  <div class="modal-backdrop" id="modal-req-apt">
+    <div class="modal">
+      <div class="modal-head">
+        <div class="modal-title">📅 Solicitar Cita con tu Entrenador</div>
+        <button class="btn btn-outline btn-sm" onclick="MemberApp.closeModal('modal-req-apt')">✕</button>
+      </div>
+      <div class="modal-body">
+        <label class="field">Tipo de cita
+          <select id="req-apt-type">
+            <option value="Entreno Personal 1-a-1">Entreno Personal 1-a-1</option>
+            <option value="Revisión Nutrición">Revisión Nutrición / Dieta</option>
+            <option value="Valoración Inicial">Valoración / Medidas</option>
+            <option value="Seguimiento">Seguimiento</option>
+          </select>
+        </label>
+        <label class="field">Motivo / Consulta
+          <input type="text" id="req-apt-title" placeholder="Ej. Revisar dieta y cambiar ejercicios de pierna" />
+        </label>
+        <div class="grid-2">
+          <label class="field">Fecha preferida *
+            <input type="date" id="req-apt-date" />
+          </label>
+          <label class="field">Hora preferida *
+            <input type="time" id="req-apt-time" value="18:00" />
+          </label>
+        </div>
+        <label class="field">Comentarios (opcional)
+          <textarea id="req-apt-notes" placeholder="Indica si tienes disponibilidad flexible..."></textarea>
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-outline" onclick="MemberApp.closeModal('modal-req-apt')">Cancelar</button>
+        <button class="btn btn-primary" id="btn-save-req-apt">✓ Enviar Solicitud</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: REGISTRAR PESO ==================== -->
+  <div class="modal-backdrop" id="modal-my-progress">
+    <div class="modal">
+      <div class="modal-head">
+        <div class="modal-title">📈 Registrar Mi Peso / Medidas</div>
+        <button class="btn btn-outline btn-sm" onclick="MemberApp.closeModal('modal-my-progress')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="grid-2">
+          <label class="field">Fecha *
+            <input type="date" id="my-prog-date" />
+          </label>
+          <label class="field">Peso (kg) *
+            <input type="number" id="my-prog-weight" step="0.1" placeholder="76.5" />
+          </label>
+        </div>
+        <div class="grid-2">
+          <label class="field">% Grasa (opcional)
+            <input type="number" id="my-prog-fat" step="0.1" placeholder="18.0" />
+          </label>
+          <label class="field">Cintura (cm, opcional)
+            <input type="number" id="my-prog-waist" step="0.5" placeholder="82" />
+          </label>
+        </div>
+        <label class="field">Sensaciones
+          <textarea id="my-prog-notes" placeholder="Energía, descanso, entreno..."></textarea>
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-outline" onclick="MemberApp.closeModal('modal-my-progress')">Cancelar</button>
+        <button class="btn btn-primary" id="btn-save-my-progress">✓ Guardar Medida</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="db.js"></script>
+  <script src="socio.js"></script>
+</body>
+</html>

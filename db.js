@@ -1,12 +1,10 @@
 /**
- * VK Training DB - Capa de base de datos relacional local (Fase 1 HTML/localStorage)
- * Diseñada con tablas normalizadas e IDs relacionales para migrar en Fase 2
- * a backend Node.js / PostgreSQL / SQLite sin reescribir la lógica de negocio.
+ * VK Training DB - Base de datos relacional local compartida por entrenador.html y socio.html
+ * Lista para migrar en Fase 2 a backend Node.js / PostgreSQL / SQLite.
  */
 (function (global) {
   const STORAGE_KEY = 'vk_training_db_v1';
 
-  // Días de semana: 0=Domingo, 1=Lunes, ..., 6=Sábado
   const DAY_NAMES = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
   const DAY_NAMES_FULL = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 
@@ -32,8 +30,7 @@
   function addMonths(dateStr, months) {
     const [y, m, d] = dateStr.split('-').map(Number);
     const dt = new Date(y, m - 1, d);
-    const targetMonth = dt.getMonth() + months;
-    dt.setMonth(targetMonth);
+    dt.setMonth(dt.getMonth() + months);
     return toISODate(dt);
   }
 
@@ -52,22 +49,23 @@
   function createEmptySchema() {
     return {
       meta: {
-        version: 1,
+        version: 2,
         gymName: 'VK Training',
         trainerName: 'Entrenador Principal',
         trainerPhone: '+34600111222',
         trainerEmail: 'coach@vktraining.es',
+        trainerPin: '1234',
         updatedAt: new Date().toISOString()
       },
-      members: [],              // Socios
-      appointments: [],         // Citas 1-a-1
-      diets: [],                // Dietas / Planes nutricionales
-      routines: [],             // Rutinas de entrenamiento
-      progressLogs: [],         // Peso / medidas / progreso
-      classes: [],              // Definición de clases recurrentes (plantillas de horario)
-      classEnrollments: [],     // Inscripciones recurrentes (socio + clase + rango X meses/año)
-      classBookings: [],        // Reservas por fecha concreta (socio + clase + fecha)
-      notifications: []         // Historial de avisos WhatsApp / Email enviados
+      members: [],
+      appointments: [],
+      diets: [],
+      routines: [],
+      progressLogs: [],
+      classes: [],
+      classEnrollments: [],
+      classBookings: [],
+      notifications: []
     };
   }
 
@@ -81,17 +79,19 @@
 
     const db = createEmptySchema();
 
-    // 1. Socios demo
+    // Socios demo con sus bonos por tipo de clase (Estándar y Premium) y credenciales de acceso
     const m1 = {
       id: 'mem_carlos',
       name: 'Carlos Ruiz Mendoza',
       phone: '34612345678',
       email: 'carlos.ruiz@correo.es',
+      password: '1234',
       goal: 'Pérdida de grasa y tonificación',
-      planType: 'premium',
-      bonusCredits: 1,
+      bonusEstandar: 6,
+      bonusPremium: 3,
       bonusHistory: [
-        { id: 'bono_init1', delta: 1, reason: 'Bono de recuperación disponible', date: yesterday + 'T12:00:00Z' }
+        { id: 'bono_c1', tier: 'estandar', delta: 6, reason: 'Pack 6 clases Estándar asignado', date: yesterday + 'T10:00:00Z' },
+        { id: 'bono_c2', tier: 'premium', delta: 3, reason: 'Bono 3 clases Premium asignado', date: yesterday + 'T10:05:00Z' }
       ],
       status: 'active',
       joinedAt: addDays(today, -60),
@@ -104,10 +104,13 @@
       name: 'Lucía Fernández Gómez',
       phone: '34623456789',
       email: 'lucia.fg@correo.es',
+      password: '1234',
       goal: 'Ganancia muscular y rendimiento',
-      planType: 'premium',
-      bonusCredits: 0,
-      bonusHistory: [],
+      bonusEstandar: 2,
+      bonusPremium: 5,
+      bonusHistory: [
+        { id: 'bono_l1', tier: 'premium', delta: 5, reason: 'Bono 5 clases Premium asignado', date: yesterday + 'T11:00:00Z' }
+      ],
       status: 'active',
       joinedAt: addDays(today, -45),
       notes: 'Intolerancia leve a la lactosa. Prefiere entrenar por la tarde.',
@@ -119,10 +122,13 @@
       name: 'Javier Navarro Soler',
       phone: '34634567890',
       email: 'javi.navarro@correo.es',
+      password: '1234',
       goal: 'Preparación física y resistencia',
-      planType: 'estandar',
-      bonusCredits: 0,
-      bonusHistory: [],
+      bonusEstandar: 4,
+      bonusPremium: 0,
+      bonusHistory: [
+        { id: 'bono_j1', tier: 'estandar', delta: 4, reason: 'Pack 4 clases Estándar asignado', date: yesterday + 'T12:00:00Z' }
+      ],
       status: 'active',
       joinedAt: addDays(today, -15),
       notes: 'Sin lesiones. Disponible mañanas y tardes.',
@@ -134,19 +140,22 @@
       name: 'Elena Morales Torres',
       phone: '34645678901',
       email: 'elena.mt@correo.es',
-      goal: 'Movilidad, espalda sana y bienestar',
-      planType: 'estandar',
-      bonusCredits: 0,
-      bonusHistory: [],
-      status: 'paused',
+      password: '1234',
+      goal: 'Movilidad, espalda sana y boxeo',
+      bonusEstandar: 0,
+      bonusPremium: 2,
+      bonusHistory: [
+        { id: 'bono_e1', tier: 'premium', delta: 2, reason: 'Bono 2 clases Premium asignado', date: yesterday + 'T13:00:00Z' }
+      ],
+      status: 'active',
       joinedAt: addDays(today, -120),
-      notes: 'Pausa por viaje laboral hasta final de mes.',
+      notes: 'Solo entrena sesiones Premium por las tardes.',
       birthYear: 1985,
       heightCm: 169
     };
     db.members = [m1, m2, m3, m4];
 
-    // 2. Citas demo
+    // Citas demo
     db.appointments = [
       {
         id: 'apt_1',
@@ -198,7 +207,7 @@
       }
     ];
 
-    // 3. Dietas demo
+    // Dietas demo
     db.diets = [
       {
         id: 'diet_1',
@@ -244,7 +253,7 @@
       }
     ];
 
-    // 4. Rutinas demo
+    // Rutinas demo
     db.routines = [
       {
         id: 'rut_1',
@@ -261,7 +270,7 @@
       }
     ];
 
-    // 5. Progreso corporal demo
+    // Progreso demo
     db.progressLogs = [
       { id: 'prog_1', memberId: m1.id, date: twoWeeksAgo, weightKg: 84.6, bodyFatPct: 21.4, waistCm: 91, notes: 'Inicio bloque 2' },
       { id: 'prog_2', memberId: m1.id, date: weekAgo, weightKg: 83.8, bodyFatPct: 20.8, waistCm: 89.5, notes: 'Buena adherencia' },
@@ -270,13 +279,13 @@
       { id: 'prog_5', memberId: m2.id, date: today, weightKg: 60.7, bodyFatPct: 21.8, waistCm: 68, notes: '+2.5kg en hip thrust' }
     ];
 
-    // 6. Clases dirigidas
+    // Clases dirigidas: el tipo (estandar / premium) es de la clase
     const c1 = {
       id: 'cls_spinning',
       name: 'Spinning Power',
       instructor: 'Entrenador Principal',
       room: 'Sala Ciclo',
-      daysOfWeek: [1, 3, 5], // Lun, Mié, Vie
+      daysOfWeek: [1, 3, 5],
       time: '19:00',
       durationMin: 45,
       capacity: 18,
@@ -290,7 +299,7 @@
       name: 'Functional & HIIT',
       instructor: 'Entrenador Principal',
       room: 'Box Funcional',
-      daysOfWeek: [2, 4], // Mar, Jue
+      daysOfWeek: [2, 4],
       time: '18:30',
       durationMin: 50,
       capacity: 14,
@@ -304,7 +313,7 @@
       name: 'Pilates & Core',
       instructor: 'Laura Coach',
       room: 'Sala Zen',
-      daysOfWeek: [1, 3], // Lun, Mié
+      daysOfWeek: [1, 3],
       time: '10:00',
       durationMin: 50,
       capacity: 12,
@@ -318,7 +327,7 @@
       name: 'Fit Boxing',
       instructor: 'Marcos Coach',
       room: 'Zona Saco',
-      daysOfWeek: [2, 4, 6], // Mar, Jue, Sáb
+      daysOfWeek: [2, 4, 6],
       time: '20:00',
       durationMin: 55,
       capacity: 16,
@@ -329,30 +338,11 @@
     };
     db.classes = [c1, c2, c3, c4];
 
-    // 7. Inscripción demo recurrente
-    enrollMemberInClassesInternal(db, {
-      memberId: m1.id,
-      classIds: [c1.id],
-      startDate: today,
-      months: 3,
-      fullPolicy: 'waitlist'
-    });
-    enrollMemberInClassesInternal(db, {
-      memberId: m2.id,
-      classIds: [c2.id],
-      startDate: today,
-      months: 12,
-      fullPolicy: 'waitlist'
-    });
-    enrollMemberInClassesInternal(db, {
-      memberId: m3.id,
-      classIds: [c1.id, c3.id],
-      startDate: today,
-      months: 1,
-      fullPolicy: 'waitlist'
-    });
+    // Inscripciones demo recurrentes
+    enrollMemberInClassesInternal(db, { memberId: m1.id, classIds: [c1.id], startDate: today, months: 3, fullPolicy: 'waitlist' });
+    enrollMemberInClassesInternal(db, { memberId: m2.id, classIds: [c2.id], startDate: today, months: 12, fullPolicy: 'waitlist' });
+    enrollMemberInClassesInternal(db, { memberId: m3.id, classIds: [c1.id, c3.id], startDate: today, months: 1, fullPolicy: 'waitlist' });
 
-    // 8. Notificaciones demo
     db.notifications = [
       {
         id: 'not_1',
@@ -375,10 +365,6 @@
     return db;
   }
 
-  /**
-   * Genera todas las fechas entre startDate y startDate + months meses
-   * que coincidan con los días de semana configurados en la clase.
-   */
   function generateClassOccurrences(cls, startDate, months) {
     const endDate = addMonths(startDate, months);
     const allowedDays = new Set((cls.daysOfWeek || []).map(Number));
@@ -386,7 +372,6 @@
     if (allowedDays.size === 0) return dates;
 
     let cur = startDate;
-    // Límite de seguridad 400 días (~13 meses)
     for (let i = 0; i < 400; i++) {
       if (cur > endDate) break;
       if (allowedDays.has(getWeekday(cur))) {
@@ -397,17 +382,13 @@
     return dates;
   }
 
-  /**
-   * Inscribe a un socio en 1 o varias clases durante X meses (o 12 meses = año completo).
-   * Controla duplicados y aforo por sesión.
-   */
   function enrollMemberInClassesInternal(db, opts) {
     const {
       memberId,
       classIds,
       startDate,
       months,
-      fullPolicy = 'waitlist' // 'waitlist' | 'skip' | 'force'
+      fullPolicy = 'waitlist'
     } = opts;
 
     const endDate = addMonths(startDate, months);
@@ -417,7 +398,6 @@
     let skippedDuplicate = 0;
     let skippedFull = 0;
 
-    // Index existing bookings for fast lookup
     const existingSet = new Set(
       db.classBookings
         .filter((b) => b.status !== 'cancelled')
@@ -436,6 +416,7 @@
       const cls = db.classes.find((c) => c.id === classId);
       if (!cls) return;
       const dates = generateClassOccurrences(cls, startDate, months);
+      const bonoType = cls.tier === 'premium' ? 'premium' : 'estandar';
 
       dates.forEach((date) => {
         const dupKey = `${classId}|${date}|${memberId}`;
@@ -457,7 +438,7 @@
             status = 'waitlist';
             waitlistCount++;
           } else {
-            status = 'confirmed'; // 'force'
+            status = 'confirmed';
           }
         }
 
@@ -468,6 +449,7 @@
           memberId,
           date,
           status,
+          bonoType,
           createdAt: new Date().toISOString()
         });
 
@@ -502,51 +484,65 @@
     };
   }
 
-  function canMemberAccessClass(member, cls) {
-    if (!member || !cls) return false;
-    const mPlan = member.planType || 'estandar';
-    const cTier = cls.tier || 'estandar';
-    return cTier === 'estandar' || mPlan === 'premium';
+  function getMemberBonoCount(member, tier) {
+    if (!member) return 0;
+    return tier === 'premium'
+      ? Math.max(0, Number(member.bonusPremium || 0))
+      : Math.max(0, Number(member.bonusEstandar || 0));
   }
 
-  function adjustMemberBonus(member, delta, reason) {
+  function canMemberAccessClass(member, cls) {
+    if (!member || !cls) return false;
+    const tier = cls.tier === 'premium' ? 'premium' : 'estandar';
+    return getMemberBonoCount(member, tier) > 0;
+  }
+
+  function adjustMemberBono(member, tier, delta, reason) {
     if (!member) return 0;
-    const next = Math.max(0, Number(member.bonusCredits || 0) + Number(delta));
-    member.bonusCredits = next;
+    const t = tier === 'premium' ? 'premium' : 'estandar';
+    const field = t === 'premium' ? 'bonusPremium' : 'bonusEstandar';
+    const next = Math.max(0, Number(member[field] || 0) + Number(delta));
+    member[field] = next;
     member.bonusHistory = member.bonusHistory || [];
     member.bonusHistory.unshift({
       id: uid('bono'),
+      tier: t,
       delta: Number(delta),
-      reason: reason || (delta >= 0 ? 'Bono añadido' : 'Bono canjeado'),
+      reason: reason || (delta >= 0 ? `Bono ${t} añadido` : `Bono ${t} consumido`),
       date: new Date().toISOString()
     });
     return next;
   }
 
   function bookClassForMember(db, opts) {
-    const { classId, memberId, date, useBono = false, byTrainer = false } = opts;
+    const { classId, memberId, date, byTrainer = false } = opts;
     const member = db.members.find((m) => m.id === memberId);
     const cls = db.classes.find((c) => c.id === classId);
     if (!member || !cls) return { ok: false, error: 'Socio o clase no encontrados' };
 
-    if (!byTrainer && !canMemberAccessClass(member, cls)) {
-      return { ok: false, error: 'Tu tarifa Estándar no incluye clases Premium' };
-    }
+    const tier = cls.tier === 'premium' ? 'premium' : 'estandar';
 
     const dup = db.classBookings.find(
       (b) => b.classId === classId && b.date === date && b.memberId === memberId && b.status !== 'cancelled'
     );
-    if (dup) return { ok: false, error: 'Ya tiene reserva en esta sesión' };
+    if (dup) return { ok: false, error: 'Ya tienes reserva en esta sesión' };
 
     const confirmedCount = db.classBookings.filter(
       (b) => b.classId === classId && b.date === date && b.status === 'confirmed'
     ).length;
     const status = confirmedCount >= Number(cls.capacity || 15) ? 'waitlist' : 'confirmed';
 
-    let usedBonoFlag = false;
-    if (status === 'confirmed' && useBono && Number(member.bonusCredits || 0) > 0) {
-      adjustMemberBonus(member, -1, `Canjeado en ${cls.name} (${formatDateES(date)})`);
-      usedBonoFlag = true;
+    if (!byTrainer) {
+      const avail = getMemberBonoCount(member, tier);
+      if (avail <= 0) {
+        return {
+          ok: false,
+          error: `No te quedan bonos ${tier === 'premium' ? 'Premium' : 'Estándar'}. Cancela otra clase o pide bonos a tu entrenador.`
+        };
+      }
+      if (status === 'confirmed') {
+        adjustMemberBono(member, tier, -1, `Reserva ${cls.name} (${formatDateES(date)})`);
+      }
     }
 
     const booking = {
@@ -556,32 +552,130 @@
       memberId,
       date,
       status,
-      usedBono: usedBonoFlag,
+      bonoType: tier,
+      usedBono: !byTrainer && status === 'confirmed',
       createdAt: new Date().toISOString()
     };
     db.classBookings.push(booking);
-    return { ok: true, booking, status, usedBono: usedBonoFlag };
+
+    if (!byTrainer) {
+      db.notifications.unshift({
+        id: uid('not'),
+        memberId: member.id,
+        channel: 'portal',
+        category: 'Reserva Socio',
+        summary: `${member.name} reservó ${cls.name} (${formatDateES(date)})`,
+        sentAt: new Date().toISOString()
+      });
+    }
+
+    return { ok: true, booking, status, tier };
   }
 
-  function cancelBookingWithBono(db, bookingId, grantBono = true) {
+  function cancelBookingWithBono(db, bookingId, opts = {}) {
+    const { grantBono = true, byMember = false } = opts;
     const b = db.classBookings.find((x) => x.id === bookingId);
     if (!b || b.status === 'cancelled') return { ok: false, bonoAwarded: false };
+
     const prevStatus = b.status;
     b.status = 'cancelled';
     b.cancelledAt = new Date().toISOString();
 
     const member = db.members.find((m) => m.id === b.memberId);
     const cls = db.classes.find((c) => c.id === b.classId);
+    const tier = b.bonoType || (cls && cls.tier === 'premium' ? 'premium' : 'estandar');
+
     let bonoAwarded = false;
+    let newBalance = member ? getMemberBonoCount(member, tier) : 0;
     if (grantBono && prevStatus === 'confirmed' && member) {
-      adjustMemberBonus(member, 1, `Cancelación ${cls ? cls.name : 'clase'} (${formatDateES(b.date)})`);
+      newBalance = adjustMemberBono(
+        member,
+        tier,
+        1,
+        `Bono liberado por cancelar ${cls ? cls.name : 'clase'} (${formatDateES(b.date)})`
+      );
       bonoAwarded = true;
     }
+
+    if (byMember && member) {
+      db.notifications.unshift({
+        id: uid('not'),
+        memberId: member.id,
+        channel: 'portal',
+        category: 'Cancelación Socio',
+        summary: `${member.name} canceló ${cls ? cls.name : 'clase'} (${formatDateES(b.date)})${bonoAwarded ? ` · +1 bono ${tier} liberado` : ''}`,
+        sentAt: new Date().toISOString()
+      });
+    }
+
     return {
       ok: true,
       bonoAwarded,
-      bonusCredits: member ? Number(member.bonusCredits || 0) : 0
+      tier,
+      newBalance
     };
+  }
+
+  function registerMember(db, opts) {
+    const name = String(opts.name || '').trim();
+    const email = String(opts.email || '').trim().toLowerCase();
+    const phone = String(opts.phone || '').trim().replace(/\s+/g, '');
+    const password = String(opts.password || '').trim();
+    if (!name || (!email && !phone) || !password) {
+      return { ok: false, error: 'Nombre, correo o teléfono, y contraseña son obligatorios.' };
+    }
+    const exists = db.members.find((m) => {
+      const mEmail = String(m.email || '').trim().toLowerCase();
+      const mPhone = String(m.phone || '').replace(/\D/g, '');
+      const inPhone = phone.replace(/\D/g, '');
+      return (email && mEmail === email) || (inPhone && mPhone === inPhone);
+    });
+    if (exists) {
+      return { ok: false, error: 'Ya existe un socio registrado con ese correo o teléfono.' };
+    }
+
+    const member = {
+      id: uid('mem'),
+      name,
+      email,
+      phone,
+      password,
+      goal: String(opts.goal || '').trim() || 'Entrenamiento general',
+      notes: String(opts.notes || '').trim(),
+      bonusEstandar: 0,
+      bonusPremium: 0,
+      bonusHistory: [],
+      status: 'active',
+      joinedAt: toISODate(new Date()),
+      birthYear: null,
+      heightCm: null
+    };
+    db.members.push(member);
+    db.notifications.unshift({
+      id: uid('not'),
+      memberId: member.id,
+      channel: 'portal',
+      category: 'Nuevo Registro',
+      summary: `${member.name} se ha registrado desde el Portal del Socio`,
+      sentAt: new Date().toISOString()
+    });
+    return { ok: true, member };
+  }
+
+  function loginMember(db, identifier, password) {
+    const idRaw = String(identifier || '').trim().toLowerCase();
+    const idDigits = idRaw.replace(/\D/g, '');
+    const pass = String(password || '').trim();
+    const found = db.members.find((m) => {
+      const mEmail = String(m.email || '').trim().toLowerCase();
+      const mPhone = String(m.phone || '').replace(/\D/g, '');
+      return (idRaw && mEmail === idRaw) || (idDigits && mPhone === idDigits);
+    });
+    if (!found) return { ok: false, error: 'No existe ningún socio con ese correo o teléfono.' };
+    if (String(found.password || '1234') !== pass) {
+      return { ok: false, error: 'Contraseña incorrecta.' };
+    }
+    return { ok: true, member: found };
   }
 
   function normalizeDB(parsed) {
@@ -592,13 +686,30 @@
         parsed.meta.trainerEmail = 'coach@vktraining.es';
       }
     }
+    if (!parsed.meta.trainerPin) parsed.meta.trainerPin = '1234';
+
     (parsed.members || []).forEach((m) => {
-      if (!m.planType) m.planType = (m.id === 'mem_carlos' || m.id === 'mem_lucia') ? 'premium' : 'estandar';
-      if (typeof m.bonusCredits !== 'number') m.bonusCredits = 0;
+      if (!m.password) m.password = '1234';
+      if (typeof m.bonusEstandar !== 'number') {
+        m.bonusEstandar = m.planType === 'estandar' ? Math.max(2, Number(m.bonusCredits || 0)) : (m.id === 'mem_carlos' ? 6 : 2);
+      }
+      if (typeof m.bonusPremium !== 'number') {
+        m.bonusPremium = m.planType === 'premium' ? Math.max(2, Number(m.bonusCredits || 0)) : 0;
+      }
       if (!Array.isArray(m.bonusHistory)) m.bonusHistory = [];
+      delete m.planType;
+      delete m.bonusCredits;
     });
+
     (parsed.classes || []).forEach((c) => {
       if (!c.tier) c.tier = (c.id === 'cls_crosstrain' || c.id === 'cls_boxeo') ? 'premium' : 'estandar';
+    });
+
+    (parsed.classBookings || []).forEach((b) => {
+      if (!b.bonoType) {
+        const cls = (parsed.classes || []).find((c) => c.id === b.classId);
+        b.bonoType = (cls && cls.tier === 'premium') ? 'premium' : 'estandar';
+      }
     });
     return parsed;
   }
@@ -649,10 +760,13 @@
     createDemoData,
     generateClassOccurrences,
     enrollMemberInClasses: enrollMemberInClassesInternal,
+    getMemberBonoCount,
     canMemberAccessClass,
-    adjustMemberBonus,
+    adjustMemberBono,
     bookClassForMember,
     cancelBookingWithBono,
+    registerMember,
+    loginMember,
     normalizeDB,
     loadDB,
     saveDB

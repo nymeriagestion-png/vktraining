@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VK Training · Panel del Entrenador</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ==================== SIDEBAR DESKTOP ==================== -->
+    <aside class="sidebar">
+      <div class="brand">
+        <img src="logo.png" alt="VK Training" class="brand-logo" />
+        <div>
+          <div class="brand-title" id="brand-gym-name">VK Training</div>
+          <div class="brand-sub">Panel del Entrenador</div>
+        </div>
+      </div>
+
+      <div class="nav-section-label">Gestión del Centro</div>
+      <nav class="side-nav" id="side-nav"></nav>
+
+      <div class="sidebar-footer">
+        <div id="db-status-label">🟢 Base de datos activa</div>
+        <button class="btn btn-outline btn-sm" style="color:#e2e8f0; border-color:rgba(255,255,255,0.18)" id="btn-quick-export">💾 Backup JSON</button>
+      </div>
+    </aside>
+
+    <!-- ==================== MAIN AREA ==================== -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <img src="logo.png" alt="VK Training" class="mobile-brand-logo" />
+          <h1 class="page-title" id="page-title">Panel General</h1>
+        </div>
+        <div class="topbar-right">
+          <a href="socio.html" target="_blank" rel="noopener" class="btn btn-outline btn-sm">🙋 Abrir Portal Socio ↗</a>
+          <button class="btn btn-outline btn-sm" id="btn-toggle-theme" title="Modo claro / oscuro">🌙</button>
+        </div>
+      </header>
+
+      <main class="content" id="main-content"></main>
+    </div>
+  </div>
+
+  <!-- ==================== MOBILE BOTTOM NAV ==================== -->
+  <nav class="mobile-nav" id="mobile-nav"></nav>
+
+  <!-- ==================== MODAL: SOCIO ==================== -->
+  <div class="modal-backdrop" id="modal-member">
+    <div class="modal">
+      <div class="modal-head">
+        <div class="modal-title" id="modal-member-title">Nuevo Socio</div>
+        <button class="btn btn-outline btn-sm" onclick="TrainerApp.closeModal('modal-member')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="mem-id" />
+        <div class="grid-2">
+          <label class="field">Nombre completo *
+            <input type="text" id="mem-name" placeholder="Ej. Carlos Ruiz Mendoza" />
+          </label>
+          <label class="field">Estado
+            <select id="mem-status">
+              <option value="active">Activo</option>
+              <option value="paused">Pausado</option>
+            </select>
+          </label>
+        </div>
+        <div class="grid-3">
+          <label class="field">Teléfono WhatsApp
+            <input type="tel" id="mem-phone" placeholder="34612345678" />
+          </label>
+          <label class="field">Correo electrónico
+            <input type="email" id="mem-email" placeholder="socio@correo.es" />
+          </label>
+          <label class="field">Contraseña acceso socio
+            <input type="text" id="mem-pass" value="1234" placeholder="1234" />
+          </label>
+        </div>
+        <div class="grid-2">
+          <label class="field">Bonos Estándar disponibles
+            <input type="number" id="mem-bono-est" value="0" min="0" />
+          </label>
+          <label class="field">Bonos Premium disponibles
+            <input type="number" id="mem-bono-prem" value="0" min="0" />
+          </label>
+        </div>
+        <div class="grid-3">
+          <label class="field">Objetivo principal
+            <input type="text" id="mem-goal" placeholder="Pérdida de grasa / Fuerza..." />
+          </label>
+          <label class="field">Año nacimiento
+            <input type="number" id="mem-birth" placeholder="1994" />
+          </label>
+          <label class="field">Altura (cm)
+            <input type="number" id="mem-height" placeholder="175" />
+          </label>
+        </div>
+        <label class="field">Observaciones / Lesiones / Intolerancias
+          <textarea id="mem-notes" placeholder="Alergias, lesiones previas, disponibilidad horaria..."></textarea>
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-outline" onclick="TrainerApp.closeModal('modal-member')">Cancelar</button>
+        <button class="btn btn-primary" id="btn-save-member">✓ Guardar Socio</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CITA ==================== -->
+  <div class="modal-backdrop" id="modal-appointment">
+    <div class="modal">
+      <div class="modal-head">
+        <div class="modal-title" id="modal-apt-title">Nueva Cita</div>
+        <button class="btn btn-outline btn-sm" onclick="TrainerApp.closeModal('modal-appointment')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="apt-id" />
+        <div class="grid-2">
+          <label class="field">Socio *
+            <select id="apt-member"></select>
+          </label>
+          <label class="field">Tipo de cita
+            <select id="apt-type">
+              <option value="Entreno Personal 1-a-1">Entreno Personal 1-a-1</option>
+              <option value="Revisión Nutrición">Revisión Nutrición</option>
+              <option value="Valoración Inicial">Valoración Inicial</option>
+              <option value="Antropometría / Medidas">Antropometría / Medidas</option>
+              <option value="Seguimiento">Seguimiento</option>
+            </select>
+          </label>
+        </div>
+        <label class="field">Título / Motivo *
+          <input type="text" id="apt-title" placeholder="Ej. Revisión mensual dieta y medidas" />
+        </label>
+        <div class="grid-3">
+          <label class="field">Fecha *
+            <input type="date" id="apt-date" />
+          </label>
+          <label class="field">Hora *
+            <input type="time" id="apt-time" value="10:00" />
+          </label>
+          <label class="field">Duración (min)
+            <input type="number" id="apt-duration" value="45" min="15" step="5" />
+          </label>
+        </div>
+        <div class="grid-2">
+          <label class="field">Estado
+            <select id="apt-status">
+              <option value="confirmed">Confirmada</option>
+              <option value="pending">Pendiente</option>
+              <option value="completed">Completada</option>
+              <option value="cancelled">Cancelada</option>
+            </select>
+          </label>
+          <label class="field" style="justify-content:flex-end; padding-top:16px;">
+            <span style="display:flex; align-items:center; gap:8px; color:var(--text); font-size:13px; cursor:pointer;">
+              <input type="checkbox" id="apt-auto-notify" checked style="width:auto;" />
+              Abrir aviso WhatsApp/Email al guardar
+            </span>
+          </label>
+        </div>
+        <label class="field">Notas para la sesión
+          <textarea id="apt-notes" placeholder="Indicaciones para el socio o recordatorio..."></textarea>
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-outline" onclick="TrainerApp.closeModal('modal-appointment')">Cancelar</button>
+        <button class="btn btn-primary" id="btn-save-apt">✓ Guardar Cita</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: DIETA ==================== -->
+  <div class="modal-backdrop" id="modal-diet">
+    <div class="modal modal-lg">
+      <div class="modal-head">
+        <div class="modal-title" id="modal-diet-title">Nuevo Plan Nutricional</div>
+        <button class="btn btn-outline btn-sm" onclick="TrainerApp.closeModal('modal-diet')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="diet-id" />
+        <div class="btn-row" style="justify-content:space-between; background:var(--surface-2); padding:10px 12px; border-radius:10px; border:1px solid var(--border);">
+          <span style="font-size:12px; font-weight:700; color:var(--muted);">Plantillas rápidas:</span>
+          <div class="btn-row">
+            <button type="button" class="btn btn-outline btn-sm" onclick="TrainerApp.applyDietTemplate('deficit')">🔥 Definición (2000 kcal)</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="TrainerApp.applyDietTemplate('mant')">⚖️ Mantenimiento (2300 kcal)</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="TrainerApp.applyDietTemplate('volumen')">💪 Volumen (2850 kcal)</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <label class="field">Socio *
+            <select id="diet-member"></select>
+          </label>
+          <label class="field">Nombre del plan *
+            <input type="text" id="diet-name" placeholder="Ej. Plan Definición Primavera" />
+          </label>
+        </div>
+
+        <div class="grid-3">
+          <label class="field">Objetivo
+            <input type="text" id="diet-goal" placeholder="Déficit calórico, rendimiento..." />
+          </label>
+          <label class="field">Calorías totales (kcal)
+            <input type="number" id="diet-kcal" value="2100" />
+          </label>
+          <label class="field">Agua diaria (Litros)
+            <input type="number" id="diet-water" value="2.8" step="0.1" />
+          </label>
+        </div>
+
+        <div class="grid-3">
+          <label class="field">Proteínas (g)
+            <input type="number" id="diet-prot" value="160" />
+          </label>
+          <label class="field">Carbohidratos (g)
+            <input type="number" id="diet-carbs" value="210" />
+          </label>
+          <label class="field">Grasas (g)
+            <input type="number" id="diet-fat" value="65" />
+          </label>
+        </div>
+
+        <div class="card-header" style="margin:6px 0 4px;">
+          <span style="font-size:13px; font-weight:800;">Comidas del día</span>
+          <button type="button" class="btn btn-soft btn-sm" id="btn-add-meal-row">+ Añadir comida</button>
+        </div>
+        <div id="diet-meals-editor" class="item-list"></div>
+
+        <label class="field">Indicaciones, suplementación y sustituciones
+          <textarea id="diet-notes" placeholder="Ej. Beber 2 vasos de agua al despertar..."></textarea>
+        </label>
+
+        <label style="display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; cursor:pointer;">
+          <input type="checkbox" id="diet-auto-notify" checked style="width:auto;" />
+          Abrir aviso por WhatsApp / Correo al guardar para informar al socio
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-outline" onclick="TrainerApp.closeModal('modal-diet')">Cancelar</button>
+        <button class="btn btn-primary" id="btn-save-diet">✓ Guardar Dieta</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CLASE ==================== -->
+  <div class="modal-backdrop" id="modal-class">
+    <div class="modal">
+      <div class="modal-head">
+        <div class="modal-title" id="modal-class-title">Nueva Clase Dirigida</div>
+        <button class="btn btn-outline btn-sm" onclick="TrainerApp.closeModal('modal-class')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="cls-id" />
+        <div class="grid-2">
+          <label class="field">Nombre de la clase *
+            <input type="text" id="cls-name" placeholder="Ej. Spinning Power, Pilates, Fit Boxing..." />
+          </label>
+          <label class="field">Instructor / Entrenador
+            <input type="text" id="cls-instructor" value="Entrenador Principal" />
+          </label>
+        </div>
+        <div class="grid-3">
+          <label class="field">Sala / Zona
+            <input type="text" id="cls-room" placeholder="Sala 1 / Box" />
+          </label>
+          <label class="field">Hora inicio *
+            <input type="time" id="cls-time" value="19:00" />
+          </label>
+          <label class="field">Duración (min)
+            <input type="number" id="cls-duration" value="45" min="15" step="5" />
+          </label>
+        </div>
+        <div class="grid-2">
+          <label class="field">Tipo de clase (Bono requerido) *
+            <select id="cls-tier">
+              <option value="estandar">Clase Estándar (consume Bono Estándar)</option>
+              <option value="premium">Clase Premium (consume Bono Premium)</option>
+            </select>
+          </label>
+          <label class="field">Color identificativo
+            <select id="cls-color">
+              <option value="#06b6d4">Cyan VK</option>
+              <option value="#10b981">Verde Esmeralda</option>
+              <option value="#6366f1">Índigo</option>
+              <option value="#f59e0b">Ámbar</option>
+              <option value="#ef4444">Rojo</option>
+              <option value="#ec4899">Rosa</option>
+            </select>
+          </label>
+        </div>
+        <div class="grid-2">
+          <label class="field">Aforo máximo (plazas) *
+            <input type="number" id="cls-capacity" value="16" min="1" />
+          </label>
+          <label class="field">Nivel
+            <input type="text" id="cls-level" value="Todos los niveles" />
+          </label>
+        </div>
+        <div class="field">Días de la semana que se imparte *
+          <div class="day-picker" id="cls-days-picker">
+            <button type="button" class="day-chip" data-day="1">Lunes</button>
+            <button type="button" class="day-chip" data-day="2">Martes</button>
+            <button type="button" class="day-chip" data-day="3">Miércoles</button>
+            <button type="button" class="day-chip" data-day="4">Jueves</button>
+            <button type="button" class="day-chip" data-day="5">Viernes</button>
+            <button type="button" class="day-chip" data-day="6">Sábado</button>
+            <button type="button" class="day-chip" data-day="0">Domingo</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-outline" onclick="TrainerApp.closeModal('modal-class')">Cancelar</button>
+        <button class="btn btn-primary" id="btn-save-class">✓ Guardar Clase</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: INSCRIPCIÓN RECURRENTE ==================== -->
+  <div class="modal-backdrop" id="modal-enroll">
+    <div class="modal modal-lg">
+      <div class="modal-head">
+        <div class="modal-title">🗓️ Añadir Socio a Clases (Próximos X Meses o Año Completo)</div>
+        <button class="btn btn-outline btn-sm" onclick="TrainerApp.closeModal('modal-enroll')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="grid-2">
+          <label class="field">1. Selecciona el socio *
+            <select id="enr-member"></select>
+          </label>
+          <label class="field">Fecha de inicio *
+            <input type="date" id="enr-start" />
+          </label>
+        </div>
+
+        <div class="field">2. Selecciona una o varias clases *
+          <div id="enr-classes-list" class="item-list" style="max-height:200px; overflow-y:auto;"></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">3. Duración de la inscripción *
+            <div class="btn-row" style="margin-bottom:6px;">
+              <button type="button" class="btn btn-outline btn-sm enr-preset" data-months="1">1 mes</button>
+              <button type="button" class="btn btn-outline btn-sm enr-preset" data-months="3">3 meses</button>
+              <button type="button" class="btn btn-outline btn-sm enr-preset" data-months="6">6 meses</button>
+              <button type="button" class="btn btn-accent btn-sm enr-preset" data-months="12">Año completo (12m)</button>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <input type="number" id="enr-months" value="3" min="1" max="12" style="width:110px;" />
+              <span style="font-size:13px; color:var(--text); font-weight:700;">meses personalizados (1 a 12)</span>
+            </div>
+          </div>
+
+          <label class="field">Si alguna sesión ya está al 100% de aforo:
+            <select id="enr-policy">
+              <option value="waitlist">Poner en lista de espera automática</option>
+              <option value="skip">Saltar solo ese día completo</option>
+              <option value="force">Forzar plaza extra (VIP)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="enroll-summary-box" id="enr-live-preview">Calculando sesiones...</div>
+
+        <label style="display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; cursor:pointer;">
+          <input type="checkbox" id="enr-auto-notify" style="width:auto;" />
+          Enviar confirmación de horario al socio por WhatsApp / Correo al finalizar
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-outline" onclick="TrainerApp.closeModal('modal-enroll')">Cancelar</button>
+        <button class="btn btn-primary" id="btn-confirm-enroll">✓ Inscribir en Todas las Sesiones</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ASISTENTES SESIÓN GLOBAL ==================== -->
+  <div class="modal-backdrop" id="modal-session">
+    <div class="modal modal-lg">
+      <div class="modal-head">
+        <div class="modal-title" id="modal-session-title">Sesión</div>
+        <button class="btn btn-outline btn-sm" onclick="TrainerApp.closeModal('modal-session')">✕</button>
+      </div>
+      <div class="modal-body" id="modal-session-body"></div>
+      <div class="modal-foot">
+        <button class="btn btn-outline" onclick="TrainerApp.closeModal('modal-session')">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: DETALLE INDIVIDUAL DE RESERVA DEL SOCIO ==================== -->
+  <div class="modal-backdrop" id="modal-member-booking">
+    <div class="modal">
+      <div class="modal-head">
+        <div class="modal-title" id="modal-mb-title">Reserva del Socio</div>
+        <button class="btn btn-outline btn-sm" onclick="TrainerApp.closeModal('modal-member-booking')">✕</button>
+      </div>
+      <div class="modal-body" id="modal-mb-body"></div>
+      <div class="modal-foot" id="modal-mb-foot"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: AVISO WHATSAPP / CORREO ==================== -->
+  <div class="modal-backdrop" id="modal-notify">
+    <div class="modal">
+      <div class="modal-head">
+        <div class="modal-title" id="modal-notify-title">📣 Avisar al Socio</div>
+        <button class="btn btn-outline btn-sm" onclick="TrainerApp.closeModal('modal-notify')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="font-size:13px; color:var(--muted);" id="notify-recipient-info"></div>
+        <label class="field">Asunto (para Correo electrónico)
+          <input type="text" id="notify-subject" />
+        </label>
+        <label class="field">Mensaje personalizado (WhatsApp y Correo)
+          <textarea id="notify-message" style="min-height:165px;"></textarea>
+        </label>
+      </div>
+      <div class="modal-foot" style="justify-content:space-between;">
+        <button class="btn btn-outline btn-sm" id="btn-notify-copy">📋 Copiar texto</button>
+        <div class="btn-row">
+          <button class="btn btn-accent" id="btn-notify-email">✉️ Enviar Correo</button>
+          <button class="btn btn-whatsapp" id="btn-notify-whatsapp">💬 Enviar WhatsApp</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: RUTINA ==================== -->
+  <div class="modal-backdrop" id="modal-routine">
+    <div class="modal modal-lg">
+      <div class="modal-head">
+        <div class="modal-title">💪 Asignar Rutina de Entrenamiento</div>
+        <button class="btn btn-outline btn-sm" onclick="TrainerApp.closeModal('modal-routine')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="rut-id" />
+        <div class="grid-3">
+          <label class="field">Socio *
+            <select id="rut-member"></select>
+          </label>
+          <label class="field">Nombre de la rutina *
+            <input type="text" id="rut-name" placeholder="Ej. Full Body 3 días" />
+          </label>
+          <label class="field">Días/semana
+            <input type="number" id="rut-days" value="3" min="1" max="7" />
+          </label>
+        </div>
+        <div class="card-header" style="margin:4px 0;">
+          <span style="font-size:13px; font-weight:800;">Bloques / Días de entrenamiento</span>
+          <button type="button" class="btn btn-soft btn-sm" id="btn-add-rut-block">+ Añadir día</button>
+        </div>
+        <div id="rut-blocks-editor" class="item-list"></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-outline" onclick="TrainerApp.closeModal('modal-routine')">Cancelar</button>
+        <button class="btn btn-primary" id="btn-save-routine">✓ Guardar Rutina</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: REGISTRO PROGRESO ==================== -->
+  <div class="modal-backdrop" id="modal-progress">
+    <div class="modal">
+      <div class="modal-head">
+        <div class="modal-title">📈 Registrar Medidas / Progreso</div>
+        <button class="btn btn-outline btn-sm" onclick="TrainerApp.closeModal('modal-progress')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="grid-2">
+          <label class="field">Socio *
+            <select id="prog-member"></select>
+          </label>
+          <label class="field">Fecha *
+            <input type="date" id="prog-date" />
+          </label>
+        </div>
+        <div class="grid-3">
+          <label class="field">Peso (kg) *
+            <input type="number" id="prog-weight" step="0.1" placeholder="78.5" />
+          </label>
+          <label class="field">% Grasa (opcional)
+            <input type="number" id="prog-fat" step="0.1" placeholder="18.2" />
+          </label>
+          <label class="field">Cintura (cm, opc.)
+            <input type="number" id="prog-waist" step="0.5" placeholder="84" />
+          </label>
+        </div>
+        <label class="field">Notas de evolución
+          <textarea id="prog-notes" placeholder="Sensaciones, energía, marcas en entreno..."></textarea>
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-outline" onclick="TrainerApp.closeModal('modal-progress')">Cancelar</button>
+        <button class="btn btn-primary" id="btn-save-progress">✓ Guardar Registro</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="db.js"></script>
+  <script src="entrenador.js"></script>
+</body>
+</html>
