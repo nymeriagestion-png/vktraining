@@ -12,6 +12,7 @@
     globalCalMonth: nowDate.getMonth(),
     globalCalClassFilter: 'all',
     globalCalMemberFilter: 'all',
+    globalDayOpen: null,
     memberSearch: '',
     memberFilter: 'all',
     aptFilter: 'upcoming',
@@ -341,18 +342,18 @@
           return mm ? mm.name.split(' ')[0] : 'Socio';
         }).join(', ');
         return `<div class="cal-pill" style="background:${esc(c.color || '#06b6d4')};"
-          title="${esc(`${c.name} ${c.time} (${conf}/${c.capacity})${namesTooltip ? ' · ' + namesTooltip : ''}`)}"
-          onclick="TrainerApp.openSessionModal('${esc(c.id)}','${iso}')">${esc(c.time)} ${esc(c.name)} (${conf}/${c.capacity})</div>`;
+          title="${esc(`${c.name} ${c.time} (${conf}/${c.capacity})${namesTooltip ? ' · ' + namesTooltip : ''}`)}">${esc(c.time)} ${esc(c.name)} (${conf}/${c.capacity})</div>`;
       }).join('');
 
       const aptPills = (aptsByDate[iso] || []).map((a) => {
         const mm = getMember(a.memberId);
         return `<div class="cal-pill" style="background:#0f172a;"
-          title="${esc(`Cita: ${a.title} con ${mm ? mm.name : 'Socio'} a las ${a.time}`)}"
-          onclick="TrainerApp.openAppointmentModal('${esc(a.id)}')">📅 ${esc(a.time)} ${esc(mm ? mm.name.split(' ')[0] : 'Cita')}</div>`;
+          title="${esc(`Cita: ${a.title} con ${mm ? mm.name : 'Socio'} a las ${a.time}`)}">📅 ${esc(a.time)} ${esc(mm ? mm.name.split(' ')[0] : 'Cita')}</div>`;
       }).join('');
 
-      cells.push(`<div class="cal-cell ${inMonth ? '' : 'other-month'} ${iso === todayStr ? 'is-today' : ''}">
+      cells.push(`<div class="cal-cell clickable-day ${inMonth ? '' : 'other-month'} ${iso === todayStr ? 'is-today' : ''}"
+        onclick="TrainerApp.openGlobalDayModal('${iso}')"
+        title="Haz clic para abrir todas las clases y citas de este día">
         <div class="cal-day-num">${dt.getDate()}</div>
         ${classPills}${aptPills}
       </div>`);
@@ -363,7 +364,7 @@
         <div class="card-header">
           <div>
             <div class="card-title">🗓️ Calendario Global de Todos los Socios · ${MONTH_NAMES[month]} ${year}</div>
-            <div class="row-sub">Haz clic en cualquier clase para ver todos los socios apuntados, confirmar esperas o añadir/quitar plazas.</div>
+            <div class="row-sub">Pincha en cualquier día para abrir todas sus clases y citas, y luego pincha en cada clase para ver todos los inscritos.</div>
           </div>
           <div class="btn-row">
             <button class="btn btn-outline btn-sm" onclick="TrainerApp.shiftGlobalMonth(-1)">◀ Anterior</button>
@@ -1171,14 +1172,14 @@
     renderAll();
   }
 
-  function openAppointmentModal(aptId, defaultMemberId) {
+  function openAppointmentModal(aptId, defaultMemberId, defaultDate) {
     const a = aptId ? db.appointments.find((x) => x.id === aptId) : null;
     $('modal-apt-title').textContent = a ? 'Editar Cita' : 'Nueva Cita';
     fillMemberSelect('apt-member', a ? a.memberId : (defaultMemberId || (db.members[0] && db.members[0].id)));
     $('apt-id').value = a ? a.id : '';
     $('apt-type').value = a ? a.type : 'Entreno Personal 1-a-1';
     $('apt-title').value = a ? a.title : '';
-    $('apt-date').value = a ? a.date : DB.toISODate(new Date());
+    $('apt-date').value = a ? a.date : (defaultDate || DB.toISODate(new Date()));
     $('apt-time').value = a ? a.time : '10:00';
     $('apt-duration').value = a ? a.durationMin : 45;
     $('apt-status').value = a ? a.status : 'confirmed';
@@ -1493,6 +1494,72 @@
     renderAll();
   }
 
+  function openGlobalDayModal(date) {
+    state.globalDayOpen = date;
+    const wd = DB.getWeekday(date);
+    const dayClasses = db.classes.filter((c) => {
+      if (!c.active || !(c.daysOfWeek || []).includes(wd)) return false;
+      if (state.globalCalClassFilter !== 'all' && c.id !== state.globalCalClassFilter) return false;
+      return true;
+    }).sort((a, b) => a.time.localeCompare(b.time));
+
+    const dayApts = db.appointments.filter((a) => {
+      if (a.date !== date || a.status === 'cancelled') return false;
+      if (state.globalCalMemberFilter !== 'all' && a.memberId !== state.globalCalMemberFilter) return false;
+      return true;
+    }).sort((a, b) => a.time.localeCompare(b.time));
+
+    $('modal-day-title').textContent = `📆 ${DB.formatDateES(date)} · Clases y Citas`;
+
+    const classesHtml = dayClasses.map((c) => {
+      const bookings = db.classBookings.filter((b) => {
+        if (b.classId !== c.id || b.date !== date || b.status === 'cancelled') return false;
+        if (state.globalCalMemberFilter !== 'all' && b.memberId !== state.globalCalMemberFilter) return false;
+        return true;
+      });
+      const conf = bookings.filter((b) => b.status === 'confirmed').length;
+      const wait = bookings.filter((b) => b.status === 'waitlist').length;
+      const cap = Number(c.capacity || 15);
+      const pct = Math.min(100, Math.round((conf / cap) * 100));
+      return `<div class="list-row clickable-main" style="border-left:4px solid ${esc(c.color || '#06b6d4')}; padding:12px 14px;" onclick="TrainerApp.openSessionModal('${esc(c.id)}','${date}')">
+        <div style="flex:1; min-width:200px;">
+          <div class="row-title">${esc(c.name)} · ⏰ ${esc(c.time)} (${c.durationMin} min) ${tierBadge(c.tier)}</div>
+          <div class="row-sub">📍 ${esc(c.room)} · 👤 ${esc(c.instructor)} · <strong>${conf}/${cap} inscritos</strong>${wait ? ` · ⏳ ${wait} en espera` : ''}</div>
+          <div class="progress-bar" style="margin-top:6px;">
+            <div class="progress-fill" style="width:${pct}%; background:${pct >= 100 ? 'var(--danger)' : esc(c.color || 'var(--primary)')}"></div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm">👥 Ver inscritos (${conf + wait})</button>
+      </div>`;
+    }).join('');
+
+    const aptsHtml = dayApts.map((a) => renderAppointmentRow(a, false)).join('');
+
+    $('modal-day-body').innerHTML = `
+      <div class="card-header" style="margin-bottom:4px;">
+        <span style="font-weight:800; font-size:14px;">🏋️ Clases de este día (${dayClasses.length})</span>
+        <span class="row-sub">Pincha en una clase para ver todos los inscritos</span>
+      </div>
+      <div class="item-list">
+        ${classesHtml || '<div class="row-sub">No hay clases dirigidas programadas para este día de la semana.</div>'}
+      </div>
+
+      <div class="card-header" style="margin:12px 0 4px;">
+        <span style="font-weight:800; font-size:14px;">📅 Citas 1-a-1 de este día (${dayApts.length})</span>
+        <button type="button" class="btn btn-soft btn-sm" onclick="TrainerApp.openAppointmentModal(null, null, '${date}')">+ Nueva Cita este día</button>
+      </div>
+      <div class="item-list">
+        ${aptsHtml || '<div class="row-sub">Sin citas individuales programadas este día.</div>'}
+      </div>
+    `;
+    openModal('modal-global-day');
+  }
+
+  function closeGlobalDayModal() {
+    state.globalDayOpen = null;
+    closeModal('modal-global-day');
+  }
+
   function openSessionModal(classId, date) {
     const cls = getClass(classId);
     if (!cls) return;
@@ -1536,6 +1603,7 @@
     if (!res.ok) return alert(res.error);
     persist();
     openSessionModal(classId, date);
+    if (state.globalDayOpen === date) openGlobalDayModal(date);
     renderAll();
   }
 
@@ -1544,6 +1612,7 @@
     if (b) b.status = 'confirmed';
     persist();
     openSessionModal(classId, date);
+    if (state.globalDayOpen === date) openGlobalDayModal(date);
     renderAll();
   }
 
@@ -1551,6 +1620,7 @@
     db.classBookings = db.classBookings.filter((b) => b.id !== bookingId);
     persist();
     openSessionModal(classId, date);
+    if (state.globalDayOpen === date) openGlobalDayModal(date);
     renderAll();
   }
 
@@ -1835,6 +1905,8 @@
     openMemberProfile,
     shiftProfileMonth,
     shiftGlobalMonth,
+    openGlobalDayModal,
+    closeGlobalDayModal,
     setGlobalClassFilter: (v) => { state.globalCalClassFilter = v; renderAll(); },
     setGlobalMemberFilter: (v) => { state.globalCalMemberFilter = v; renderAll(); },
     adjustBono,
